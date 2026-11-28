@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 
 from app.core.audit import dispatch_audit_log
@@ -52,6 +52,8 @@ def create_organization(
 
 @router.get("", response_model=list[OrganizationOut])
 def list_my_organizations(
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -65,7 +67,11 @@ def list_my_organizations(
         return []
 
     organizations = session.exec(
-        select(Organization).where(Organization.id.in_(org_ids))
+        select(Organization)
+        .where(Organization.id.in_(org_ids))
+        .order_by(Organization.created_at)
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     return organizations

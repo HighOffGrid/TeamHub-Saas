@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 from datetime import datetime, timezone
 
@@ -56,6 +56,8 @@ def create_project(
 @router.get("", response_model=list[ProjectOut])
 def list_projects(
     organization_id: str,
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
@@ -67,7 +69,11 @@ def list_projects(
     )
 
     projects = session.exec(
-        select(Project).where(Project.organization_id == organization_id)
+        select(Project)
+        .where(Project.organization_id == organization_id)
+        .order_by(Project.created_at)
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     return projects
