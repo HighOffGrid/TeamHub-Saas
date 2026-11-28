@@ -34,8 +34,17 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             v = v.strip()
             if v.startswith("["):
-                return json.loads(v)
-            return [origin.strip() for origin in v.split(",") if origin.strip()]
+                try:
+                    return json.loads(v)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"Invalid ALLOWED_ORIGINS JSON: {exc}"
+                    ) from exc
+            return [
+                origin.strip()
+                for origin in v.split(",")
+                if origin.strip()
+            ]
         return v
 
 
