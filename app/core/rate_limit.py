@@ -16,6 +16,7 @@ class RateLimitPolicy:
 
 REGISTER_LIMIT = RateLimitPolicy(name="register", limit=3, window_seconds=60)
 LOGIN_LIMIT = RateLimitPolicy(name="login", limit=5, window_seconds=60)
+REFRESH_LIMIT = RateLimitPolicy(name="refresh", limit=30, window_seconds=60)
 
 
 class RedisRateLimiter:

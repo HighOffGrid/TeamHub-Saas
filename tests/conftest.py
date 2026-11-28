@@ -119,10 +119,32 @@ def membership_factory(session):
 
 @pytest.fixture
 def fake_redis():
+    class FakePipeline:
+        def __init__(self, redis):
+            self._redis = redis
+            self._ops = []
+
+        def __getattr__(self, name):
+            method = getattr(self._redis, name)
+
+            def queue(*args, **kwargs):
+                self._ops.append((method, args, kwargs))
+                return self
+
+            return queue
+
+        def execute(self):
+            results = [method(*args, **kwargs) for method, args, kwargs in self._ops]
+            self._ops = []
+            return results
+
     class FakeRedis:
         def __init__(self):
             self.strings = {}
             self.sets = {}
+
+        def pipeline(self, transaction=True):
+            return FakePipeline(self)
 
         def incr(self, key):
             self.strings[key] = self.strings.get(key, 0) + 1
@@ -169,7 +191,7 @@ def fake_redis():
             return 1
 
         def smembers(self, key):
-            return self.sets.get(key, set())
+            return set(self.sets.get(key, set()))
 
     return FakeRedis()
 

@@ -4,14 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from redis.exceptions import RedisError
 from sqlmodel import Session, select
-from app.core.config import settings
+
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.core.rate_limit import (
     LOGIN_LIMIT,
+    REFRESH_LIMIT,
     REGISTER_LIMIT,
     RedisRateLimiter,
     enforce_rate_limit,
+    get_client_identifier,
 )
 from app.core.redis import get_redis
 from app.core.security import (
@@ -19,52 +21,37 @@ from app.core.security import (
     create_refresh_token,
     decode_access_token,
     hash_password,
-    refresh_token_key,
-    user_refresh_tokens_key,
     verify_password,
 )
 from app.models.user import User
 from app.schemas.auth import LogoutRequest, RefreshRequest, TokenResponse
 from app.schemas.user import UserCreate, UserOut
+from app.services.token_store import (
+    consume_refresh_token,
+    revoke_all_refresh_tokens,
+    revoke_refresh_token,
+    store_refresh_token,
+)
 
+__all__ = [
+    "router",
+    "store_refresh_token",
+    "revoke_refresh_token",
+    "revoke_all_refresh_tokens",
+]
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
-def store_refresh_token(redis_client, user_id: str, token: str):
-    key = refresh_token_key(token)
-    user_key = user_refresh_tokens_key(user_id)
-
-    redis_client.set(
-        key,
-        user_id,
-        ex=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
-    )
-    redis_client.sadd(user_key, token)
-    redis_client.expire(
-        user_key,
-        settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,
-    )
-
-
-def revoke_refresh_token(redis_client, token: str):
-    key = refresh_token_key(token)
-    user_id = redis_client.get(key)
-
-    if user_id:
-        redis_client.srem(user_refresh_tokens_key(user_id), token)
-
-    redis_client.delete(key)
-
-
-def revoke_all_refresh_tokens(redis_client, user_id: str):
-    user_key = user_refresh_tokens_key(user_id)
-    tokens = redis_client.smembers(user_key)
-
-    for token in tokens:
-        redis_client.delete(refresh_token_key(token))
-
-    redis_client.delete(user_key)
+AUTH_UNAVAILABLE = HTTPException(
+    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+    detail="Authentication service unavailable",
+)
+INVALID_REFRESH = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Invalid refresh token",
+)
 
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
@@ -73,8 +60,7 @@ def register(
     request: Request,
     session: Session = Depends(get_session),
 ):
-    limiter = RedisRateLimiter(get_redis())
-    enforce_rate_limit(request, limiter, REGISTER_LIMIT)
+    enforce_rate_limit(request, RedisRateLimiter(get_redis()), REGISTER_LIMIT)
 
     existing_user = session.exec(
         select(User).where(User.email == payload.email)
@@ -100,7 +86,7 @@ def register(
         "register_success",
         str(user.id),
         user.email,
-        f"ip={request.client.host if request.client else 'unknown'}",
+        f"ip={get_client_identifier(request)}",
     )
 
     return user
@@ -112,8 +98,10 @@ def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     session: Session = Depends(get_session),
 ):
-    limiter = RedisRateLimiter(get_redis())
-    enforce_rate_limit(request, limiter, LOGIN_LIMIT)
+    redis_client = get_redis()
+    enforce_rate_limit(request, RedisRateLimiter(redis_client), LOGIN_LIMIT)
+
+    client_ip = get_client_identifier(request)
 
     user = session.exec(
         select(User).where(User.email == form_data.username)
@@ -124,35 +112,29 @@ def login(
             "login_failed",
             "anonymous",
             form_data.username,
-            f"ip={request.client.host if request.client else 'unknown'}",
+            f"ip={client_ip}",
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
         )
 
-    redis_client = get_redis()
     refresh_token = create_refresh_token()
 
     try:
         store_refresh_token(redis_client, str(user.id), refresh_token)
     except RedisError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication service unavailable",
-        )
-
-    access_token = create_access_token(str(user.id))
+        raise AUTH_UNAVAILABLE
 
     dispatch_audit_log(
         "login_success",
         str(user.id),
         user.email,
-        f"ip={request.client.host if request.client else 'unknown'}",
+        f"ip={client_ip}",
     )
 
     return TokenResponse(
-        access_token=access_token,
+        access_token=create_access_token(str(user.id)),
         refresh_token=refresh_token,
         token_type="bearer",
     )
@@ -161,71 +143,79 @@ def login(
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(
     payload: RefreshRequest,
+    request: Request,
     session: Session = Depends(get_session),
 ):
     redis_client = get_redis()
-    key = refresh_token_key(payload.refresh_token)
+    enforce_rate_limit(request, RedisRateLimiter(redis_client), REFRESH_LIMIT)
 
     try:
-        user_id = redis_client.get(key)
+        user_id = consume_refresh_token(redis_client, payload.refresh_token)
     except RedisError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication service unavailable",
-        )
+        raise AUTH_UNAVAILABLE
 
     if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token",
-        )
+        raise INVALID_REFRESH
 
     user = session.get(User, user_id)
 
     if not user:
-        revoke_refresh_token(redis_client, payload.refresh_token)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid refresh token",
-        )
-
-    revoke_refresh_token(redis_client, payload.refresh_token)
+        raise INVALID_REFRESH
 
     new_refresh_token = create_refresh_token()
 
     try:
         store_refresh_token(redis_client, str(user.id), new_refresh_token)
     except RedisError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication service unavailable",
-        )
-
-    access_token = create_access_token(str(user.id))
+        raise AUTH_UNAVAILABLE
 
     return TokenResponse(
-        access_token=access_token,
+        access_token=create_access_token(str(user.id)),
         refresh_token=new_refresh_token,
         token_type="bearer",
     )
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(payload: LogoutRequest):
-    redis_client = get_redis()
+@router.get("/me", response_model=UserOut)
+def read_current_user(
+    token: str = Depends(oauth2_scheme),
+    session: Session = Depends(get_session),
+):
+    user_id = decode_access_token(token)
 
-    try:
-        revoke_refresh_token(redis_client, payload.refresh_token)
-    except RedisError:
+    if not user_id:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Authentication service unavailable",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
         )
 
+    try:
+        uuid.UUID(user_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token subject",
+        )
+
+    user = session.get(User, user_id)
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
+
+    return user
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(payload: LogoutRequest):
+    try:
+        revoke_refresh_token(get_redis(), payload.refresh_token)
+    except RedisError:
+        raise AUTH_UNAVAILABLE
+
     return None
-
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 
 @router.get("/me", response_model=UserOut)

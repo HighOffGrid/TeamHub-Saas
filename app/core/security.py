@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -54,8 +55,17 @@ def create_refresh_token() -> str:
     return secrets.token_urlsafe(48)
 
 
+def hash_refresh_token(token: str) -> str:
+    """SHA-256 do refresh token. O valor cru nunca é persistido no Redis."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def refresh_token_key_from_digest(digest: str) -> str:
+    return f"refresh_token:{digest}"
+
+
 def refresh_token_key(token: str) -> str:
-    return f"refresh_token:{token}"
+    return refresh_token_key_from_digest(hash_refresh_token(token))
 
 
 def user_refresh_tokens_key(user_id: str) -> str:
