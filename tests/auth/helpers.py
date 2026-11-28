@@ -9,6 +9,20 @@ def login(client, email, password):
     )
 
 
+def refresh(client, refresh_token):
+    return client.post(
+        "/api/v1/auth/refresh",
+        json={"refresh_token": refresh_token},
+    )
+
+
+def logout(client, refresh_token):
+    return client.post(
+        "/api/v1/auth/logout",
+        json={"refresh_token": refresh_token},
+    )
+
+
 def me(client, token):
     return client.get(
         "/api/v1/users/me",
