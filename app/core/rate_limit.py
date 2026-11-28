@@ -36,15 +36,22 @@ class RedisRateLimiter:
 
 
 def get_client_identifier(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+    if settings.TRUST_PROXY_HEADERS:
+        forwarded_for = request.headers.get("x-forwarded-for")
+        if forwarded_for:
+            return forwarded_for.split(",")[0].strip()
+
     if request.client:
         return request.client.host
+
     return "unknown"
 
 
-def enforce_rate_limit(request: Request, limiter: RedisRateLimiter, policy: RateLimitPolicy):
+def enforce_rate_limit(
+    request: Request,
+    limiter: RedisRateLimiter,
+    policy: RateLimitPolicy,
+):
     if not settings.RATE_LIMIT_ENABLED:
         return
 

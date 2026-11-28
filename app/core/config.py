@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_FAIL_OPEN: bool = True
+    TRUST_PROXY_HEADERS: bool = False
 
     ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
