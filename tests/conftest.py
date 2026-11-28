@@ -115,3 +115,79 @@ def membership_factory(session):
         return membership
 
     return create_membership
+
+
+@pytest.fixture
+def fake_redis():
+    class FakeRedis:
+        def __init__(self):
+            self.strings = {}
+            self.sets = {}
+
+        def incr(self, key):
+            self.strings[key] = self.strings.get(key, 0) + 1
+            return self.strings[key]
+
+        def expire(self, key, seconds):
+            return True
+
+        def ttl(self, key):
+            return 60
+
+        def set(self, key, value, ex=None):
+            self.strings[key] = value
+            return True
+
+        def get(self, key):
+            return self.strings.get(key)
+
+        def delete(self, *keys):
+            removed = 0
+
+            for key in keys:
+                if key in self.strings:
+                    del self.strings[key]
+                    removed += 1
+
+                if key in self.sets:
+                    del self.sets[key]
+                    removed += 1
+
+            return removed
+
+        def sadd(self, key, value):
+            self.sets.setdefault(key, set()).add(value)
+            return 1
+
+        def srem(self, key, value):
+            members = self.sets.get(key)
+
+            if not members or value not in members:
+                return 0
+
+            members.remove(value)
+            return 1
+
+        def smembers(self, key):
+            return self.sets.get(key, set())
+
+    return FakeRedis()
+
+
+@pytest.fixture
+def rate_limit_client(client, fake_redis, monkeypatch):
+    from app.core.config import settings
+    from app.routes import auth as auth_module
+
+    monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", True)
+    monkeypatch.setattr(settings, "RATE_LIMIT_FAIL_OPEN", True)
+
+    monkeypatch.setattr(
+        auth_module,
+        "get_redis",
+        lambda: fake_redis,
+    )
+
+    yield client
+
+    monkeypatch.undo()
