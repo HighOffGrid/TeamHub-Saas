@@ -44,10 +44,13 @@ A aplicação é organizada em módulos de domínio e infraestrutura, separando 
 
 - Cadastro de usuários.
 - Login com autenticação JWT.
+- Refresh token com rotação.
+- Logout com revogação do refresh token.
 - Proteção de senhas com hash seguro.
 - Organizações e memberships entre usuários e organizações.
 - Gestão de projetos.
 - Gestão de tarefas.
+- Paginação em listagens de organizações, projetos e tarefas.
 - Rate limiting com Redis em endpoints sensíveis.
 - Processamento assíncrono de eventos de auditoria com Celery e Redis.
 - Migrations versionadas com Alembic.
@@ -99,7 +102,9 @@ tests/
 ├── auth/
 ├── memberships/
 ├── organizations/
+├── pagination/
 ├── projects/
+├── rate_limit/
 ├── tasks/
 ├── conftest.py
 ├── factories.py
@@ -110,8 +115,9 @@ tests/
 ## Decisões de projeto
 
 - Separação entre schemas da API e models de persistência.
-- JWT para autenticação de rotas protegidas.
-- Redis para rate limiting e broker do Celery.
+- JWT de curta duração para autenticação de rotas protegidas.
+- Refresh token opaco com rotação e revogação no Redis.
+- Redis para rate limiting, refresh tokens e broker do Celery.
 - Celery para processamento assíncrono de eventos de auditoria.
 - Alembic para controle de versões do banco de dados.
 - Testes separados por domínio funcional.
@@ -160,13 +166,16 @@ pip install -r requirements.txt
 Crie um arquivo chamado `.env` na raiz do projeto:
 
 ```env
-APP_ENV=development
 PROJECT_NAME=TeamHub SaaS
 VERSION=1.0.0
 SECRET_KEY=troque-por-uma-chave-forte
-ACCESS_TOKEN_EXPIRE_MINUTES=60
+ACCESS_TOKEN_EXPIRE_MINUTES=15
+REFRESH_TOKEN_EXPIRE_DAYS=7
 DATABASE_URL=sqlite:///./app.db
 REDIS_URL=redis://localhost:6379/0
+RATE_LIMIT_ENABLED=true
+RATE_LIMIT_FAIL_OPEN=true
+TRUST_PROXY_HEADERS=false
 ```
 
 O arquivo `.env` deve permanecer apenas na sua máquina e nunca deve ser enviado para o GitHub.
@@ -212,7 +221,7 @@ docker compose down
 
 ## Autenticação
 
-O projeto usa o fluxo OAuth2 Password Form com JWT bearer token para autenticação.
+O projeto usa OAuth2 Password Form para login, JWT bearer token de curta duração para acesso à API e refresh token opaco com rotação.
 
 ### Registro
 
@@ -245,19 +254,71 @@ username=user@example.com&password=12345678
 ```json
 {
   "access_token": "<jwt>",
+  "refresh_token": "<opaque-refresh-token>",
   "token_type": "bearer"
 }
 ```
 
+### Refresh
+
+```http
+POST /api/v1/auth/refresh
+Content-Type: application/json
+```
+
+```json
+{
+  "refresh_token": "<opaque-refresh-token>"
+}
+```
+
+A rotação invalida o refresh token anterior e retorna um novo par de tokens.
+
+### Logout
+
+```http
+POST /api/v1/auth/logout
+Content-Type: application/json
+```
+
+```json
+{
+  "refresh_token": "<opaque-refresh-token>"
+}
+```
+
+O logout revoga o refresh token informado.
+
 ### Rotas protegidas
 
-Envie o token no cabeçalho:
+Envie o access token no cabeçalho:
 
 ```http
 Authorization: Bearer <jwt>
 ```
 
 A documentação completa dos endpoints está disponível no Swagger em `/docs`.
+
+## Paginação
+
+As listagens de organizações, projetos e tarefas aceitam `limit` e `offset`.
+
+```http
+GET /api/v1/organizations?limit=20&offset=0
+GET /api/v1/projects?organization_id=<id>&limit=20&offset=0
+GET /api/v1/tasks?project_id=<id>&limit=20&offset=0
+```
+
+## Rate limiting
+
+Os endpoints de registro e login possuem limite por IP:
+
+- `POST /api/v1/auth/register`: 3 requisições por 60 segundos.
+- `POST /api/v1/auth/login`: 5 requisições por 60 segundos.
+
+Quando o limite é excedido, a API retorna `429 Too Many Requests`.
+
+A variável `TRUST_PROXY_HEADERS` controla se a API confia no cabeçalho `X-Forwarded-For`. Em desenvolvimento, mantenha `false`. Em produção, habilite apenas se a API estiver atrás de um proxy confiável.
 
 ## Migrations
 
@@ -287,6 +348,8 @@ Executar testes por domínio:
 
 ```bash
 pytest tests/auth -q
+pytest tests/pagination -q
+pytest tests/rate_limit -q
 pytest tests/projects -q
 pytest tests/tasks -q
 ```
@@ -295,6 +358,8 @@ pytest tests/tasks -q
 
 - Senhas protegidas por hash seguro.
 - Autenticação com JWT em rotas protegidas.
+- Refresh token opaco com rotação e revogação.
+- Logout com revogação de refresh token.
 - Validação de dados de entrada e saída com Pydantic.
 - Rate limiting com Redis para reduzir abuso em endpoints sensíveis.
 - Variáveis de ambiente para configurações e segredos.
@@ -305,5 +370,5 @@ pytest tests/tasks -q
 
 - Revisar os endpoints com base no OWASP API Security Top 10.
 - Implementar worker do Celery em produção.
-- Adicionar testes de permissão e isolamento entre organizações.
 - Melhorar a experiência do frontend com filtros, status e detalhes das tarefas.
+- Adicionar refresh token no frontend.
