@@ -2,6 +2,10 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from unittest.mock import Mock
 
+def other_created_user_id(client, other_user_headers):
+    response = client.get("/api/v1/users/me", headers=other_user_headers)
+    assert response.status_code == 200, response.text
+    return response.json()["id"]
 
 def create_org(client, auth_headers, name="Tasks Org", slug=None):
     slug = slug or f"tasks-org-{uuid.uuid4().hex[:8]}"
@@ -391,3 +395,90 @@ def test_cannot_update_task_assignee_to_user_outside_organization(
         headers=auth_headers,
     )
     assert response.status_code == 400, response.text
+    
+def test_viewer_cannot_create_or_update_task(
+    client, auth_headers, other_user_headers, membership_factory, session
+):
+    org = create_org(client, auth_headers)
+    project = create_project(client, auth_headers, org["id"])
+    created, _ = create_task(client, auth_headers, project["id"])
+    task = created.json()
+
+    membership_factory(
+        user_id=other_created_user_id(client, other_user_headers),
+        organization_id=org["id"],
+        role="viewer",
+    )
+
+    create_response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Viewer task",
+            "project_id": project["id"],
+        },
+        headers=other_user_headers,
+    )
+    assert create_response.status_code == 403, create_response.text
+
+    update_response = client.patch(
+        f"/api/v1/tasks/{task['id']}",
+        json={"title": "Viewer edit"},
+        headers=other_user_headers,
+    )
+    assert update_response.status_code == 403, update_response.text
+
+    list_response = client.get(
+        "/api/v1/tasks",
+        params={"project_id": project["id"]},
+        headers=other_user_headers,
+    )
+    assert list_response.status_code == 200, list_response.text
+
+
+def test_member_cannot_delete_task(
+    client, auth_headers, other_user_headers, membership_factory
+):
+    org = create_org(client, auth_headers)
+    project = create_project(client, auth_headers, org["id"])
+    created, _ = create_task(client, auth_headers, project["id"])
+    task = created.json()
+
+    membership_factory(
+        user_id=other_created_user_id(client, other_user_headers),
+        organization_id=org["id"],
+        role="member",
+    )
+
+    response = client.delete(
+        f"/api/v1/tasks/{task['id']}",
+        headers=other_user_headers,
+    )
+    assert response.status_code == 403, response.text
+
+    check = client.get(
+        "/api/v1/tasks",
+        params={"project_id": project["id"]},
+        headers=auth_headers,
+    )
+    assert len(check.json()) == 1
+
+
+def test_admin_can_delete_task(
+    client, auth_headers, other_user_headers, membership_factory
+):
+    org = create_org(client, auth_headers)
+    project = create_project(client, auth_headers, org["id"])
+    created, _ = create_task(client, auth_headers, project["id"])
+    task = created.json()
+
+    membership_factory(
+        user_id=other_created_user_id(client, other_user_headers),
+        organization_id=org["id"],
+        role="admin",
+    )
+
+    response = client.delete(
+        f"/api/v1/tasks/{task['id']}",
+        headers=other_user_headers,
+    )
+    assert response.status_code == 204, response.text

@@ -7,6 +7,7 @@ from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.core.deps import get_current_user
 from app.models import Task, User, Project, Membership
+from app.models.membership import RoleEnum
 from app.schemas.task import TaskCreate, TaskOut, TaskUpdate
 
 
@@ -32,6 +33,14 @@ def _check_project_access(user_id: str, project_id: str, session: Session):
         )
 
     return project, membership
+
+
+def _require_role(membership, allowed_roles):
+    if membership.role not in allowed_roles:
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized to perform this action",
+        )
 
 
 def _check_assignee(
@@ -60,8 +69,12 @@ def create_task(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    project, _ = _check_project_access(
+    project, membership = _check_project_access(
         current_user.id, payload.project_id, session
+    )
+    _require_role(
+        membership,
+        {RoleEnum.owner, RoleEnum.admin, RoleEnum.member},
     )
     _check_assignee(payload.assignee_id, project.organization_id, session)
 
@@ -112,8 +125,12 @@ def update_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    project, _ = _check_project_access(
+    project, membership = _check_project_access(
         current_user.id, task.project_id, session
+    )
+    _require_role(
+        membership,
+        {RoleEnum.owner, RoleEnum.admin, RoleEnum.member},
     )
 
     changes = payload.model_dump(exclude_unset=True)
@@ -155,7 +172,13 @@ def delete_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    _check_project_access(current_user.id, task.project_id, session)
+    _, membership = _check_project_access(
+        current_user.id, task.project_id, session
+    )
+    _require_role(
+        membership,
+        {RoleEnum.owner, RoleEnum.admin},
+    )
 
     actor_id = str(current_user.id)
     target_id = str(task.id)
