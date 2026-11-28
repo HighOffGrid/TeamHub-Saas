@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, select
 
 from app.core.audit import dispatch_audit_log
@@ -34,13 +34,36 @@ def _check_project_access(user_id: str, project_id: str, session: Session):
     return project, membership
 
 
+def _check_assignee(
+    assignee_id: str | None, organization_id: str, session: Session
+):
+    if assignee_id is None:
+        return
+
+    member = session.exec(
+        select(Membership).where(
+            Membership.organization_id == organization_id,
+            Membership.user_id == assignee_id,
+        )
+    ).first()
+
+    if not member:
+        raise HTTPException(
+            status_code=400,
+            detail="Assignee must be a member of the organization",
+        )
+
+
 @router.post("", response_model=TaskOut, status_code=201)
 def create_task(
     payload: TaskCreate,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    _check_project_access(current_user.id, payload.project_id, session)
+    project, _ = _check_project_access(
+        current_user.id, payload.project_id, session
+    )
+    _check_assignee(payload.assignee_id, project.organization_id, session)
 
     task = Task(**payload.model_dump())
     session.add(task)
@@ -60,13 +83,19 @@ def create_task(
 @router.get("", response_model=list[TaskOut])
 def list_tasks(
     project_id: str,
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
     _check_project_access(current_user.id, project_id, session)
 
     tasks = session.exec(
-        select(Task).where(Task.project_id == project_id)
+        select(Task)
+        .where(Task.project_id == project_id)
+        .order_by(Task.created_at)
+        .offset(offset)
+        .limit(limit)
     ).all()
 
     return tasks
@@ -83,9 +112,16 @@ def update_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    _check_project_access(current_user.id, task.project_id, session)
+    project, _ = _check_project_access(
+        current_user.id, task.project_id, session
+    )
 
     changes = payload.model_dump(exclude_unset=True)
+
+    if "assignee_id" in changes:
+        _check_assignee(
+            changes["assignee_id"], project.organization_id, session
+        )
 
     for key, value in changes.items():
         setattr(task, key, value)

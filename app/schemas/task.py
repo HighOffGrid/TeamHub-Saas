@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional
 from datetime import datetime, timezone
 from app.models.task import TaskStatus, TaskPriority
@@ -11,8 +11,8 @@ def _ensure_utc(v: Optional[datetime]) -> Optional[datetime]:
 
 
 class TaskCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
+    title: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=5000)
     project_id: str
     assignee_id: Optional[str] = None
     priority: TaskPriority = TaskPriority.medium
@@ -40,8 +40,8 @@ class TaskOut(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=5000)
     status: Optional[TaskStatus] = None
     priority: Optional[TaskPriority] = None
     assignee_id: Optional[str] = None

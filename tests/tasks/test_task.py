@@ -322,3 +322,72 @@ def test_non_member_cannot_access_project_tasks(
     tasks = owner_response.json()
     assert len(tasks) == 1
     assert tasks[0] == original_task
+
+
+def test_member_of_another_org_cannot_access_tasks(
+    client, auth_headers, other_user_headers
+):
+    org_a = create_org(client, auth_headers)
+    project_a = create_project(client, auth_headers, org_a["id"])
+    response, _ = create_task(client, auth_headers, project_a["id"], title="Org A task")
+    assert response.status_code == 201, response.text
+    task_a = response.json()
+
+    org_b = create_org(client, other_user_headers)
+    project_b = create_project(client, other_user_headers, org_b["id"])
+
+    own = client.get(
+        "/api/v1/tasks",
+        params={"project_id": project_b["id"]},
+        headers=other_user_headers,
+    )
+    assert own.status_code == 200, own.text
+
+    denied = [
+        client.get("/api/v1/tasks", params={"project_id": project_a["id"]}, headers=other_user_headers),
+        client.patch(f"/api/v1/tasks/{task_a['id']}", json={"title": "hacked"}, headers=other_user_headers),
+        client.delete(f"/api/v1/tasks/{task_a['id']}", headers=other_user_headers),
+    ]
+    for r in denied:
+        assert r.status_code == 403, r.text
+
+    check = client.get(
+        "/api/v1/tasks",
+        params={"project_id": project_a["id"]},
+        headers=auth_headers,
+    )
+    assert check.json() == [task_a]
+
+
+def test_cannot_assign_task_to_user_outside_organization(
+    client, auth_headers, other_created_user
+):
+    org = create_org(client, auth_headers)
+    project = create_project(client, auth_headers, org["id"])
+
+    response = client.post(
+        "/api/v1/tasks",
+        json={
+            "title": "Bad assignee",
+            "project_id": project["id"],
+            "assignee_id": other_created_user["id"],
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 400, response.text
+
+
+def test_cannot_update_task_assignee_to_user_outside_organization(
+    client, auth_headers, other_created_user
+):
+    org = create_org(client, auth_headers)
+    project = create_project(client, auth_headers, org["id"])
+    created, _ = create_task(client, auth_headers, project["id"])
+    task = created.json()
+
+    response = client.patch(
+        f"/api/v1/tasks/{task['id']}",
+        json={"assignee_id": other_created_user["id"]},
+        headers=auth_headers,
+    )
+    assert response.status_code == 400, response.text
