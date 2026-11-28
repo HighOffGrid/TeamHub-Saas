@@ -74,7 +74,6 @@ def other_user_payload():
     return make_user_payload(
         name="Other User",
         email=f"other_{uuid.uuid4().hex[:8]}@example.com",
-        password="12345678",
     )
 
 
