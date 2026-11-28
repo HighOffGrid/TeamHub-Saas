@@ -3,11 +3,12 @@ import os
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["RATE_LIMIT_FAIL_OPEN"] = "true"
 
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
-import uuid
 
 from app.models.membership import Membership
 from app.core.database import get_session
@@ -62,9 +63,11 @@ def access_token(client, user_payload, created_user):
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
+
 @pytest.fixture
 def auth_headers(access_token):
     return {"Authorization": f"Bearer {access_token}"}
+
 
 @pytest.fixture
 def other_user_payload():
