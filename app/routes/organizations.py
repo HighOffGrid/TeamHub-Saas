@@ -77,6 +77,14 @@ def get_organization(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
+    organization = session.get(Organization, organization_id)
+
+    if not organization:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
     membership = session.exec(
         select(Membership).where(
             Membership.user_id == current_user.id,
@@ -85,14 +93,6 @@ def get_organization(
     ).first()
 
     if not membership:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
-        )
-
-    organization = session.get(Organization, organization_id)
-
-    if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Organization not found",
@@ -108,6 +108,14 @@ def update_organization(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
+    organization = session.get(Organization, organization_id)
+
+    if not organization:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
     membership = session.exec(
         select(Membership).where(
             Membership.user_id == current_user.id,
@@ -125,14 +133,6 @@ def update_organization(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission for this action",
-        )
-
-    organization = session.get(Organization, organization_id)
-
-    if not organization:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
         )
 
     if payload.name is not None:
@@ -161,6 +161,14 @@ def delete_organization(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
+    organization = session.get(Organization, organization_id)
+
+    if not organization:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+
     membership = session.exec(
         select(Membership).where(
             Membership.user_id == current_user.id,
@@ -178,14 +186,6 @@ def delete_organization(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission for this action",
-        )
-
-    organization = session.get(Organization, organization_id)
-
-    if not organization:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
         )
 
     memberships = session.exec(
