@@ -1,16 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
-from app.models.membership import Membership, RoleEnum
+
+from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.dependencies.auth import get_current_user
+from app.models.membership import Membership, RoleEnum
 from app.models.organization import Organization, generate_slug
-from app.models.membership import Membership
 from app.models.user import User
 from app.schemas.organization import (
     OrganizationCreate,
     OrganizationOut,
     OrganizationUpdate,
 )
+
 
 router = APIRouter()
 
@@ -38,7 +40,15 @@ def create_organization(
     session.commit()
     session.refresh(org)
 
+    dispatch_audit_log(
+        "organization_created",
+        str(current_user.id),
+        str(org.id),
+        f"slug={org.slug}",
+    )
+
     return org
+
 
 @router.get("", response_model=list[OrganizationOut])
 def list_my_organizations(
@@ -90,6 +100,7 @@ def get_organization(
 
     return organization
 
+
 @router.patch("/{organization_id}", response_model=OrganizationOut)
 def update_organization(
     organization_id: str,
@@ -104,10 +115,16 @@ def update_organization(
         )
     ).first()
 
-    if not membership or membership.role not in [RoleEnum.owner, RoleEnum.admin]:
+    if not membership:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this organization",
+        )
+
+    if membership.role not in [RoleEnum.owner, RoleEnum.admin]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission for this action",
         )
 
     organization = session.get(Organization, organization_id)
@@ -128,7 +145,15 @@ def update_organization(
     session.commit()
     session.refresh(organization)
 
+    dispatch_audit_log(
+        "organization_updated",
+        str(current_user.id),
+        str(organization.id),
+        "fields=name,description",
+    )
+
     return organization
+
 
 @router.delete("/{organization_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_organization(
@@ -143,10 +168,16 @@ def delete_organization(
         )
     ).first()
 
-    if not membership or membership.role != RoleEnum.owner:
+    if not membership:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You are not a member of this organization",
+        )
+
+    if membership.role != RoleEnum.owner:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission for this action",
         )
 
     organization = session.get(Organization, organization_id)
@@ -168,3 +199,10 @@ def delete_organization(
 
     session.delete(organization)
     session.commit()
+
+    dispatch_audit_log(
+        "organization_deleted",
+        str(current_user.id),
+        str(organization.id),
+        "cascade=memberships",
+    )

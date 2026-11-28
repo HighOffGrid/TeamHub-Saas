@@ -1,15 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 from datetime import datetime, timezone
-from app.models.task import Task
+
+from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.dependencies.auth import get_current_user
 from app.dependencies.permissions import require_role
 from app.models.organization import Organization
 from app.models.project import Project
+from app.models.task import Task
 from app.models.user import User
-from app.schemas import project
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
+
 
 router = APIRouter()
 
@@ -40,6 +42,13 @@ def create_project(
     session.add(project)
     session.commit()
     session.refresh(project)
+
+    dispatch_audit_log(
+        "project_created",
+        str(current_user.id),
+        str(project.id),
+        f"organization_id={project.organization_id}",
+    )
 
     return project
 
@@ -97,7 +106,18 @@ def update_project(
     session.commit()
     session.refresh(project)
 
+    dispatch_audit_log(
+        "project_updated",
+        str(current_user.id),
+        str(project.id),
+        (
+            f"organization_id={project.organization_id}; "
+            f"fields={','.join(sorted(update_data))}"
+        ),
+    )
+
     return project
+
 
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(
@@ -121,11 +141,18 @@ def delete_project(
     )
 
     tasks = session.exec(
-    select(Task).where(Task.project_id == project.id)
-).all()
+        select(Task).where(Task.project_id == project.id)
+    ).all()
 
     for task in tasks:
         session.delete(task)
 
     session.delete(project)
     session.commit()
+
+    dispatch_audit_log(
+        "project_deleted",
+        str(current_user.id),
+        str(project.id),
+        f"organization_id={project.organization_id}; cascade=tasks",
+    )
