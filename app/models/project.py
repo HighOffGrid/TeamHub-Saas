@@ -1,8 +1,10 @@
-from typing import TYPE_CHECKING, Optional, List
-from sqlmodel import SQLModel, Field, Relationship
+import uuid
 from datetime import datetime, timezone
 from enum import Enum
-import uuid
+from typing import TYPE_CHECKING, List, Optional
+
+from sqlalchemy import Index
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from app.models.organization import Organization
@@ -16,6 +18,9 @@ class ProjectStatus(str, Enum):
 
 class Project(SQLModel, table=True):
     __tablename__ = "projects"
+    __table_args__ = (
+        Index("ix_projects_org_created", "organization_id", "created_at"),
+    )
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     name: str

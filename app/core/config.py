@@ -1,7 +1,8 @@
 import json
-from typing import List, Annotated
+from typing import Annotated, List, Literal
+
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict, NoDecode
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -9,6 +10,10 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
 
     DATABASE_URL: str
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 5
+    DB_POOL_RECYCLE: int = 300
+
     REDIS_URL: str = "redis://localhost:6379/0"
 
     SECRET_KEY: str
@@ -19,6 +24,8 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_FAIL_OPEN: bool = True
     TRUST_PROXY_HEADERS: bool = False
+
+    AUDIT_MODE: Literal["celery", "log"] = "celery"
 
     ALLOWED_ORIGINS: Annotated[List[str], NoDecode] = [
         "http://localhost:3000",
