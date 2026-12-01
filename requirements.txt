@@ -13,4 +13,4 @@ celery[redis]
 httpx
 python-multipart
 email-validator
-psycopg[binary]==3.2.1c
+psycopg[binary]==3.2.10
