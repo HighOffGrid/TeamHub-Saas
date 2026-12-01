@@ -187,11 +187,11 @@ def read_current_user(
 
     try:
         uuid.UUID(user_id)
-    except ValueError:
+    except ValueError as err:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token subject",
-        )
+        ) from err
 
     user = session.get(User, user_id)
 
@@ -212,35 +212,3 @@ def logout(payload: LogoutRequest):
         raise AUTH_UNAVAILABLE
 
     return None
-
-
-@router.get("/me", response_model=UserOut)
-def read_current_user(
-    token: str = Depends(oauth2_scheme),
-    session: Session = Depends(get_session),
-):
-    user_id = decode_access_token(token)
-
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-        )
-
-    try:
-        user_uuid = uuid.UUID(user_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token subject",
-        )
-
-    user = session.get(User, user_uuid)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
-        )
-
-    return user
