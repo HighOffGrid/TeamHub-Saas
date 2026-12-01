@@ -11,7 +11,9 @@ from app.core.rate_limit import (
     LOGIN_LIMIT,
     REFRESH_LIMIT,
     REGISTER_LIMIT,
+    LoginAttemptTracker,
     RedisRateLimiter,
+    enforce_login_account_limit,
     enforce_rate_limit,
     get_client_identifier,
 )
@@ -99,11 +101,16 @@ def login(
     redis_client = get_redis()
     enforce_rate_limit(request, RedisRateLimiter(redis_client), LOGIN_LIMIT)
 
+    tracker = LoginAttemptTracker(redis_client)
+    enforce_login_account_limit(tracker, form_data.username)
+
     client_ip = get_client_identifier(request)
 
     user = session.exec(select(User).where(User.email == form_data.username)).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
+        tracker.record_failure(form_data.username)
+
         dispatch_audit_log(
             "login_failed",
             "anonymous",
@@ -128,6 +135,8 @@ def login(
         user.email,
         f"ip={client_ip}",
     )
+
+    tracker.reset(form_data.username)
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),

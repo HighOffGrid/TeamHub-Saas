@@ -1,3 +1,4 @@
+import hashlib
 import time
 from dataclasses import dataclass
 
@@ -77,3 +78,65 @@ def enforce_rate_limit(
                 "retry_after": ttl,
             },
         )
+
+
+LOGIN_ACCOUNT_LIMIT = RateLimitPolicy(
+    name="login_account",
+    limit=10,
+    window_seconds=900,
+)
+
+
+def _login_account_key(email: str) -> str:
+    normalized = email.strip().lower()
+    digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return f"login_attempts:{digest}"
+
+
+class LoginAttemptTracker:
+    def __init__(self, redis_client):
+        self.redis = redis_client
+
+    def enforce(self, email: str):
+        count = self.redis.get(_login_account_key(email))
+
+        if count and int(count) >= LOGIN_ACCOUNT_LIMIT.limit:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "message": "Too many failed login attempts",
+                    "policy": LOGIN_ACCOUNT_LIMIT.name,
+                    "retry_after": LOGIN_ACCOUNT_LIMIT.window_seconds,
+                },
+            )
+
+    def record_failure(self, email: str) -> int:
+        key = _login_account_key(email)
+        count = self.redis.incr(key)
+
+        if count == 1:
+            self.redis.expire(key, LOGIN_ACCOUNT_LIMIT.window_seconds)
+
+        return count
+
+    def reset(self, email: str):
+        self.redis.delete(_login_account_key(email))
+
+
+def enforce_login_account_limit(
+    tracker: LoginAttemptTracker,
+    email: str,
+):
+    if not settings.RATE_LIMIT_ENABLED:
+        return
+
+    try:
+        tracker.enforce(email)
+    except RedisError as err:
+        if settings.RATE_LIMIT_FAIL_OPEN:
+            return
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Rate limit service unavailable",
+        ) from err

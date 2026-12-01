@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.core.deps import get_current_user
 from app.models import Membership, Project, Task, User
 from app.models.membership import RoleEnum
+from app.models.task import TaskPriority, TaskStatus
 from app.schemas.task import TaskCreate, TaskOut, TaskUpdate
 
 router = APIRouter()
@@ -88,9 +89,17 @@ def create_task(
     return task
 
 
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 @router.get("", response_model=list[TaskOut])
 def list_tasks(
     project_id: str,
+    status_filter: TaskStatus | None = Query(None, alias="status"),
+    priority: TaskPriority | None = Query(None),
+    assignee_id: str | None = Query(None),
+    q: str | None = Query(None, max_length=100),
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
@@ -98,12 +107,23 @@ def list_tasks(
 ):
     _check_project_access(current_user.id, project_id, session)
 
+    statement = select(Task).where(Task.project_id == project_id)
+
+    if status_filter is not None:
+        statement = statement.where(Task.status == status_filter)
+
+    if priority is not None:
+        statement = statement.where(Task.priority == priority)
+
+    if assignee_id:
+        statement = statement.where(Task.assignee_id == assignee_id)
+
+    if q and q.strip():
+        pattern = f"%{_escape_like(q.strip())}%"
+        statement = statement.where(col(Task.title).ilike(pattern, escape="\\"))
+
     tasks = session.exec(
-        select(Task)
-        .where(Task.project_id == project_id)
-        .order_by(Task.created_at)
-        .offset(offset)
-        .limit(limit)
+        statement.order_by(Task.created_at, Task.id).offset(offset).limit(limit)
     ).all()
 
     return tasks
