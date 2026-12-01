@@ -60,13 +60,13 @@ def enforce_rate_limit(
 
     try:
         count, ttl = limiter.hit(policy, identifier)
-    except RedisError:
+    except RedisError as err:
         if settings.RATE_LIMIT_FAIL_OPEN:
             return
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Rate limit service unavailable",
-        )
+        ) from err
 
     if count > policy.limit:
         raise HTTPException(

@@ -119,8 +119,8 @@ def login(
 
     try:
         store_refresh_token(redis_client, str(user.id), refresh_token)
-    except RedisError:
-        raise AUTH_UNAVAILABLE
+    except RedisError as err:
+        raise AUTH_UNAVAILABLE from err
 
     dispatch_audit_log(
         "login_success",
@@ -147,8 +147,8 @@ def refresh(
 
     try:
         user_id = consume_refresh_token(redis_client, payload.refresh_token)
-    except RedisError:
-        raise AUTH_UNAVAILABLE
+    except RedisError as err:
+        raise AUTH_UNAVAILABLE from err
 
     if not user_id:
         raise INVALID_REFRESH
@@ -162,8 +162,8 @@ def refresh(
 
     try:
         store_refresh_token(redis_client, str(user.id), new_refresh_token)
-    except RedisError:
-        raise AUTH_UNAVAILABLE
+    except RedisError as err:
+        raise AUTH_UNAVAILABLE from err
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),
@@ -208,7 +208,7 @@ def read_current_user(
 def logout(payload: LogoutRequest):
     try:
         revoke_refresh_token(get_redis(), payload.refresh_token)
-    except RedisError:
-        raise AUTH_UNAVAILABLE
+    except RedisError as err:
+        raise AUTH_UNAVAILABLE from err
 
     return None

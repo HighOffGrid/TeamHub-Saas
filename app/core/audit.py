@@ -34,7 +34,7 @@ def write_audit_log(self, action: str, actor_id: str, target: str, metadata: str
         with AUDIT_FILE.open("a", encoding="utf-8") as f:
             f.write(_format_line(action, actor_id, target, metadata) + "\n")
     except Exception as exc:
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 def dispatch_audit_log(action: str, actor_id: str, target: str, metadata: str = ""):
