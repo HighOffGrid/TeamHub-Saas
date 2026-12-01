@@ -306,6 +306,17 @@ alembic upgrade head
 alembic downgrade -1
 ```
 
+## Desenvolvimento
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+ruff format .
+pytest --cov=app --cov-report=term-missing
+```
+
+O CI executa lint, checagem de formatação e testes com piso de cobertura em todo push e pull request.
+
 ## Testes
 
 ```bash
