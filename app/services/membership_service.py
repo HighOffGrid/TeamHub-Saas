@@ -1,4 +1,4 @@
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from app.models.membership import Membership, RoleEnum
@@ -73,7 +73,9 @@ def update_membership_role(
     membership = get_membership_by_id_or_404(session, membership_id)
 
     if actor_membership.organization_id != membership.organization_id:
-        raise HTTPException(status_code=403, detail="Cannot manage members from another organization")
+        raise HTTPException(
+            status_code=403, detail="Cannot manage members from another organization"
+        )
 
     if actor_membership.role == RoleEnum.admin and new_role in [RoleEnum.admin, RoleEnum.owner]:
         raise HTTPException(
@@ -110,7 +112,9 @@ def delete_membership(
     membership = get_membership_by_id_or_404(session, membership_id)
 
     if actor_membership.organization_id != membership.organization_id:
-        raise HTTPException(status_code=403, detail="Cannot remove members from another organization")
+        raise HTTPException(
+            status_code=403, detail="Cannot remove members from another organization"
+        )
 
     if membership.role == RoleEnum.owner:
         owners = session.exec(
@@ -126,7 +130,10 @@ def delete_membership(
                 detail="Cannot remove the last owner of the organization",
             )
 
-    if actor_membership.role == RoleEnum.admin and membership.role in [RoleEnum.admin, RoleEnum.owner]:
+    if actor_membership.role == RoleEnum.admin and membership.role in [
+        RoleEnum.admin,
+        RoleEnum.owner,
+    ]:
         raise HTTPException(
             status_code=403,
             detail="Admins cannot remove admins or owners",

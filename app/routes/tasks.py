@@ -6,10 +6,9 @@ from sqlmodel import Session, select
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
 from app.core.deps import get_current_user
-from app.models import Task, User, Project, Membership
+from app.models import Membership, Project, Task, User
 from app.models.membership import RoleEnum
 from app.schemas.task import TaskCreate, TaskOut, TaskUpdate
-
 
 router = APIRouter()
 
@@ -43,9 +42,7 @@ def _require_role(membership, allowed_roles):
         )
 
 
-def _check_assignee(
-    assignee_id: str | None, organization_id: str, session: Session
-):
+def _check_assignee(assignee_id: str | None, organization_id: str, session: Session):
     if assignee_id is None:
         return
 
@@ -69,9 +66,7 @@ def create_task(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    project, membership = _check_project_access(
-        current_user.id, payload.project_id, session
-    )
+    project, membership = _check_project_access(current_user.id, payload.project_id, session)
     _require_role(
         membership,
         {RoleEnum.owner, RoleEnum.admin, RoleEnum.member},
@@ -125,9 +120,7 @@ def update_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    project, membership = _check_project_access(
-        current_user.id, task.project_id, session
-    )
+    project, membership = _check_project_access(current_user.id, task.project_id, session)
     _require_role(
         membership,
         {RoleEnum.owner, RoleEnum.admin, RoleEnum.member},
@@ -136,9 +129,7 @@ def update_task(
     changes = payload.model_dump(exclude_unset=True)
 
     if "assignee_id" in changes:
-        _check_assignee(
-            changes["assignee_id"], project.organization_id, session
-        )
+        _check_assignee(changes["assignee_id"], project.organization_id, session)
 
     for key, value in changes.items():
         setattr(task, key, value)
@@ -153,10 +144,7 @@ def update_task(
         "task_updated",
         str(current_user.id),
         str(task.id),
-        (
-            f"project_id={task.project_id}; "
-            f"fields={','.join(sorted(changes))}"
-        ),
+        (f"project_id={task.project_id}; fields={','.join(sorted(changes))}"),
     )
 
     return task
@@ -172,9 +160,7 @@ def delete_task(
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
 
-    _, membership = _check_project_access(
-        current_user.id, task.project_id, session
-    )
+    _, membership = _check_project_access(current_user.id, task.project_id, session)
     _require_role(
         membership,
         {RoleEnum.owner, RoleEnum.admin},

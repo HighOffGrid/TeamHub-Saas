@@ -1,9 +1,10 @@
-from typing import Optional, TYPE_CHECKING
-from sqlmodel import SQLModel, Field, Relationship
-from sqlalchemy import UniqueConstraint
+import uuid
 from datetime import datetime, timezone
 from enum import Enum
-import uuid
+from typing import TYPE_CHECKING, Optional
+
+from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from app.models.organization import Organization
@@ -22,6 +23,7 @@ class Membership(SQLModel, table=True):
     __table_args__ = (
         UniqueConstraint("user_id", "organization_id", name="uq_membership_user_organization"),
     )
+
     @property
     def user_email(self) -> Optional[str]:
         return self.user.email if self.user else None

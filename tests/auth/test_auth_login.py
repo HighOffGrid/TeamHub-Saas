@@ -2,7 +2,6 @@ import pytest
 
 from tests.auth.helpers import login
 
-
 pytestmark = [pytest.mark.auth]
 
 

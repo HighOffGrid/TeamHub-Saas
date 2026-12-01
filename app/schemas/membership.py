@@ -1,11 +1,15 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
 from datetime import datetime
-from app.models.membership import RoleEnum
 from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, EmailStr
+
+from app.models.membership import RoleEnum
+
 
 class MembershipCreate(BaseModel):
     user_email: EmailStr
     role: RoleEnum = RoleEnum.member
+
 
 class MembershipUpdateRole(BaseModel):
     role: RoleEnum

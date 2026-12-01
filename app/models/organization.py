@@ -1,10 +1,9 @@
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, List, Optional
 import re
 import uuid
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, List, Optional
 
-from sqlmodel import SQLModel, Field, Relationship
-
+from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
     from app.models.membership import Membership
@@ -27,13 +26,7 @@ class Organization(SQLModel, table=True):
     slug: str = Field(unique=True, index=True)
     description: Optional[str] = None
     is_active: bool = Field(default=True)
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-    memberships: List["Membership"] = Relationship(
-        back_populates="organization"
-    )
-    projects: List["Project"] = Relationship(
-        back_populates="organization"
-    )
+    memberships: List["Membership"] = Relationship(back_populates="organization")
+    projects: List["Project"] = Relationship(back_populates="organization")

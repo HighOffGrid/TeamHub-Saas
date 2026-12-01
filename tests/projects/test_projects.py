@@ -1,11 +1,6 @@
-from sqlmodel import select
-
-from app.models.membership import Membership
-from app.models.organization import Organization
-from app.models.project import Project
-
-
-def create_org(client, auth_headers,  name="Test Org", slug="test-org", description="A test organization"):
+def create_org(
+    client, auth_headers, name="Test Org", slug="test-org", description="A test organization"
+):
     payload = {
         "name": name,
         "slug": slug,
@@ -80,8 +75,8 @@ def test_list_projects_success(client, auth_headers):
     # Create multiple projects
     for i in range(3):
         payload = {
-            "name": f"Project {i+1}",
-            "description": f"Description for project {i+1}",
+            "name": f"Project {i + 1}",
+            "description": f"Description for project {i + 1}",
             "organization_id": org["id"],
         }
         response = client.post(
@@ -120,7 +115,6 @@ def test_update_project_success(client, auth_headers):
             "organization_id": org["id"],
         },
         headers=auth_headers,
-        
     )
     assert create_response.status_code == 201, create_response.text
 
@@ -149,9 +143,7 @@ def test_update_project_not_found(client, auth_headers):
     assert response.json()["detail"] == "Project not found"
 
 
-def test_create_project_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_create_project_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(
         client,
         auth_headers,
@@ -172,9 +164,7 @@ def test_create_project_forbidden_for_non_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
     owner_response = client.get(
         "/api/v1/projects",
@@ -185,9 +175,7 @@ def test_create_project_forbidden_for_non_member(
     assert owner_response.json() == []
 
 
-def test_list_projects_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_list_projects_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(
         client,
         auth_headers,
@@ -213,14 +201,10 @@ def test_list_projects_forbidden_for_non_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
 
-def test_update_project_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_update_project_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(
         client,
         auth_headers,
@@ -250,9 +234,7 @@ def test_update_project_forbidden_for_non_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
     owner_response = client.get(
         "/api/v1/projects",

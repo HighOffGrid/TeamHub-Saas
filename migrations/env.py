@@ -1,15 +1,10 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config, pool
 from alembic import context
+from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
 from app.core.config import settings
-from app.models.user import User
-from app.models.organization import Organization
-from app.models.membership import Membership
-from app.models.project import Project
-from app.models.task import Task
 
 config = context.config
 

@@ -1,6 +1,5 @@
 from sqlmodel import select
 
-
 from app.models.membership import Membership
 from app.models.organization import Organization
 
@@ -25,9 +24,7 @@ def test_create_organization_success(client, auth_headers, session):
     assert data["slug"].startswith(payload["slug"])
     assert data["description"] == payload["description"]
 
-    org = session.exec(
-        select(Organization).where(Organization.id == data["id"])
-    ).first()
+    org = session.exec(select(Organization).where(Organization.id == data["id"])).first()
     assert org is not None
 
     membership = session.exec(

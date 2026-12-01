@@ -18,9 +18,7 @@ class ProjectStatus(str, Enum):
 
 class Project(SQLModel, table=True):
     __tablename__ = "projects"
-    __table_args__ = (
-        Index("ix_projects_org_created", "organization_id", "created_at"),
-    )
+    __table_args__ = (Index("ix_projects_org_created", "organization_id", "created_at"),)
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     name: str

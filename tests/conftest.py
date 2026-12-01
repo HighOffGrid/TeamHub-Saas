@@ -10,12 +10,11 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.pool import StaticPool
 
-from app.models.membership import Membership
 from app.core.database import get_session
 from app.main import app
+from app.models.membership import Membership
 from tests.auth.helpers import login, register
 from tests.factories import make_user_payload
-
 
 engine = create_engine(
     "sqlite://",

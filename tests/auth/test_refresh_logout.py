@@ -1,5 +1,4 @@
 from tests.auth.helpers import login, logout, me, refresh, register
-from tests.factories import make_user_payload
 
 
 def test_login_returns_refresh_token(

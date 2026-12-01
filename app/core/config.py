@@ -46,14 +46,8 @@ class Settings(BaseSettings):
                 try:
                     return json.loads(v)
                 except json.JSONDecodeError as exc:
-                    raise ValueError(
-                        f"Invalid ALLOWED_ORIGINS JSON: {exc}"
-                    ) from exc
-            return [
-                origin.strip()
-                for origin in v.split(",")
-                if origin.strip()
-            ]
+                    raise ValueError(f"Invalid ALLOWED_ORIGINS JSON: {exc}") from exc
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
 

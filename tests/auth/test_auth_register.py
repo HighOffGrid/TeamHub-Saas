@@ -1,8 +1,7 @@
 import pytest
 
 from tests.auth.helpers import register
-from tests.factories import unique_email, make_user_payload
-
+from tests.factories import make_user_payload, unique_email
 
 pytestmark = [pytest.mark.auth]
 

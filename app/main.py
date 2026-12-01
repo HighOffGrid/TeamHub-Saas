@@ -10,7 +10,6 @@ from app.routes.projects import router as projects_router
 from app.routes.tasks import router as tasks_router
 from app.routes.users import router as users_router
 
-
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
@@ -29,9 +28,7 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(auth_router, prefix="/api/v1", tags=["Auth"])
 app.include_router(users_router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(
-    organizations_router, prefix="/api/v1/organizations", tags=["Organizations"]
-)
+app.include_router(organizations_router, prefix="/api/v1/organizations", tags=["Organizations"])
 app.include_router(projects_router, prefix="/api/v1/projects", tags=["Projects"])
 app.include_router(tasks_router, prefix="/api/v1/tasks", tags=["Tasks"])
 app.include_router(memberships_router, prefix="/api/v1", tags=["Memberships"])

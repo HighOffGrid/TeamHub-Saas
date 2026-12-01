@@ -1,7 +1,5 @@
 import uuid
 
-import pytest
-
 
 def create_org(client, auth_headers, name="Pagination Org", slug=None):
     payload = {
@@ -55,9 +53,7 @@ def create_task(client, auth_headers, project_id, title="Pagination Task"):
     return response.json()
 
 
-def test_list_organizations_pagination(
-    client, auth_headers
-):
+def test_list_organizations_pagination(client, auth_headers):
     for index in range(5):
         create_org(
             client,
@@ -90,9 +86,7 @@ def test_list_organizations_pagination(
     assert first_ids.isdisjoint(second_ids)
 
 
-def test_list_organizations_limit_validation(
-    client, auth_headers
-):
+def test_list_organizations_limit_validation(client, auth_headers):
     response = client.get(
         "/api/v1/organizations",
         params={"limit": 0},
@@ -118,9 +112,7 @@ def test_list_organizations_limit_validation(
     assert response.status_code == 422, response.text
 
 
-def test_list_projects_pagination(
-    client, auth_headers
-):
+def test_list_projects_pagination(client, auth_headers):
     org = create_org(client, auth_headers)
 
     for index in range(5):
@@ -163,9 +155,7 @@ def test_list_projects_pagination(
     assert first_ids.isdisjoint(second_ids)
 
 
-def test_list_projects_limit_validation(
-    client, auth_headers
-):
+def test_list_projects_limit_validation(client, auth_headers):
     org = create_org(client, auth_headers)
 
     response = client.get(
@@ -202,9 +192,7 @@ def test_list_projects_limit_validation(
     assert response.status_code == 422, response.text
 
 
-def test_list_tasks_pagination(
-    client, auth_headers
-):
+def test_list_tasks_pagination(client, auth_headers):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
 
@@ -248,9 +236,7 @@ def test_list_tasks_pagination(
     assert first_ids.isdisjoint(second_ids)
 
 
-def test_list_tasks_limit_validation(
-    client, auth_headers
-):
+def test_list_tasks_limit_validation(client, auth_headers):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
 

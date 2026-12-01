@@ -1,17 +1,17 @@
 from fastapi import APIRouter, Depends, status
-from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
+from sqlmodel import Session, select
+
 from app.core.database import get_session
 from app.core.deps import get_current_user
+from app.models.membership import Membership, RoleEnum
 from app.models.user import User
-from app.models.membership import Membership
-from app.schemas.membership import MembershipCreate, MembershipUpdateRole, MembershipOut
+from app.schemas.membership import MembershipCreate, MembershipOut, MembershipUpdateRole
 from app.services.membership_service import (
     create_membership,
-    update_membership_role,
     delete_membership,
+    update_membership_role,
 )
-from app.models.membership import RoleEnum
 
 router = APIRouter()
 
@@ -30,6 +30,7 @@ def get_actor_membership_or_403(
 
     if not membership or membership.role not in [RoleEnum.owner, RoleEnum.admin]:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     return membership
 
@@ -49,6 +50,7 @@ def list_memberships(
 
     if not actor_membership:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=403, detail="You do not belong to this organization")
 
     memberships = session.exec(
@@ -60,7 +62,11 @@ def list_memberships(
     return memberships
 
 
-@router.post("/organizations/{organization_id}/memberships", response_model=MembershipOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/organizations/{organization_id}/memberships",
+    response_model=MembershipOut,
+    status_code=status.HTTP_201_CREATED,
+)
 def add_membership(
     organization_id: str,
     payload: MembershipCreate,
@@ -87,11 +93,10 @@ def change_membership_role(
     target = session.get(Membership, membership_id)
     if not target:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="Membership not found")
 
-    actor_membership = get_actor_membership_or_403(
-        target.organization_id, current_user, session
-    )
+    actor_membership = get_actor_membership_or_403(target.organization_id, current_user, session)
 
     return update_membership_role(
         session=session,
@@ -110,6 +115,7 @@ def remove_membership(
     target_membership = session.get(Membership, membership_id)
     if not target_membership:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="Membership not found")
 
     actor_membership = session.exec(
@@ -121,6 +127,7 @@ def remove_membership(
 
     if not actor_membership or actor_membership.role not in [RoleEnum.owner, RoleEnum.admin]:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     delete_membership(

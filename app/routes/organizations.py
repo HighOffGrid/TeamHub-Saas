@@ -13,7 +13,6 @@ from app.schemas.organization import (
     OrganizationUpdate,
 )
 
-
 router = APIRouter()
 
 
@@ -195,9 +194,7 @@ def delete_organization(
         )
 
     memberships = session.exec(
-        select(Membership).where(
-            Membership.organization_id == organization_id
-        )
+        select(Membership).where(Membership.organization_id == organization_id)
     ).all()
 
     for membership_item in memberships:

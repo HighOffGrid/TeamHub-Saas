@@ -15,7 +15,7 @@ def create_org(client, auth_headers, name="RBAC Org", slug="rbac-org"):
 
 
 def get_token_for_other_user(client, other_user_payload):
-    response = login(client, other_user_payload["email"],other_user_payload["password"])
+    response = login(client, other_user_payload["email"], other_user_payload["password"])
     assert response.status_code == 200, response.text
     return response.json()["access_token"]
 
@@ -42,12 +42,12 @@ def test_create_project_role_matrix(
     org = create_org(client, auth_headers, name=f"{role} Org", slug=f"{role}-org")
 
     membership_factory(
-    user_id=other_created_user["id"],
-    organization_id=org["id"],
-    role=role,
-)
+        user_id=other_created_user["id"],
+        organization_id=org["id"],
+        role=role,
+    )
 
-    payload= {
+    payload = {
         "name": f"Project {role}",
         "description": "RBAC create test",
         "organization_id": org["id"],
@@ -93,12 +93,12 @@ def test_list_projects_role_matrix(
         organization_id=org["id"],
         role=role,
     )
-     
+
     response = client.get(
         f"/api/v1/projects?organization_id={org['id']}",
         headers=other_user_headers,
-     )
-    
+    )
+
     assert response.status_code == 200, response.text
     data = response.json()
     assert len(data) == 1

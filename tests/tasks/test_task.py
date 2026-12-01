@@ -1,11 +1,13 @@
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
+
 
 def other_created_user_id(client, other_user_headers):
     response = client.get("/api/v1/users/me", headers=other_user_headers)
     assert response.status_code == 200, response.text
     return response.json()["id"]
+
 
 def create_org(client, auth_headers, name="Tasks Org", slug=None):
     slug = slug or f"tasks-org-{uuid.uuid4().hex[:8]}"
@@ -188,9 +190,7 @@ def test_delete_task_not_found(client, auth_headers):
     assert response.json()["detail"] == "Task not found"
 
 
-def test_update_task_updates_timestamp_and_preserves_fields(
-    client, auth_headers, monkeypatch
-):
+def test_update_task_updates_timestamp_and_preserves_fields(client, auth_headers, monkeypatch):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
 
@@ -203,9 +203,7 @@ def test_update_task_updates_timestamp_and_preserves_fields(
     assert create_response.status_code == 201, create_response.text
     before = create_response.json()
 
-    previous_updated_at = datetime.fromisoformat(
-        before["updated_at"]
-    ).replace(tzinfo=timezone.utc)
+    previous_updated_at = datetime.fromisoformat(before["updated_at"]).replace(tzinfo=timezone.utc)
     update_time = previous_updated_at + timedelta(minutes=1)
 
     class FixedDatetime(datetime):
@@ -228,9 +226,7 @@ def test_update_task_updates_timestamp_and_preserves_fields(
 
     assert after["status"] == "in_progress"
 
-    actual_updated_at = datetime.fromisoformat(
-        after["updated_at"]
-    ).replace(tzinfo=timezone.utc)
+    actual_updated_at = datetime.fromisoformat(after["updated_at"]).replace(tzinfo=timezone.utc)
     assert actual_updated_at == update_time
     assert actual_updated_at > previous_updated_at
 
@@ -253,11 +249,7 @@ def test_update_task_updates_timestamp_and_preserves_fields(
     )
     assert list_response.status_code == 200, list_response.text
 
-    persisted = next(
-        task
-        for task in list_response.json()
-        if task["id"] == before["id"]
-    )
+    persisted = next(task for task in list_response.json() if task["id"] == before["id"])
     assert persisted == after
 
 
@@ -310,9 +302,7 @@ def test_non_member_cannot_access_project_tasks(
 
     for response in denied_responses:
         assert response.status_code == 403, response.text
-        assert response.json()["detail"] == (
-            "Not authorized to access this project"
-        )
+        assert response.json()["detail"] == ("Not authorized to access this project")
 
     audit_dispatch.assert_not_called()
 
@@ -328,9 +318,7 @@ def test_non_member_cannot_access_project_tasks(
     assert tasks[0] == original_task
 
 
-def test_member_of_another_org_cannot_access_tasks(
-    client, auth_headers, other_user_headers
-):
+def test_member_of_another_org_cannot_access_tasks(client, auth_headers, other_user_headers):
     org_a = create_org(client, auth_headers)
     project_a = create_project(client, auth_headers, org_a["id"])
     response, _ = create_task(client, auth_headers, project_a["id"], title="Org A task")
@@ -348,8 +336,12 @@ def test_member_of_another_org_cannot_access_tasks(
     assert own.status_code == 200, own.text
 
     denied = [
-        client.get("/api/v1/tasks", params={"project_id": project_a["id"]}, headers=other_user_headers),
-        client.patch(f"/api/v1/tasks/{task_a['id']}", json={"title": "hacked"}, headers=other_user_headers),
+        client.get(
+            "/api/v1/tasks", params={"project_id": project_a["id"]}, headers=other_user_headers
+        ),
+        client.patch(
+            f"/api/v1/tasks/{task_a['id']}", json={"title": "hacked"}, headers=other_user_headers
+        ),
         client.delete(f"/api/v1/tasks/{task_a['id']}", headers=other_user_headers),
     ]
     for r in denied:
@@ -363,9 +355,7 @@ def test_member_of_another_org_cannot_access_tasks(
     assert check.json() == [task_a]
 
 
-def test_cannot_assign_task_to_user_outside_organization(
-    client, auth_headers, other_created_user
-):
+def test_cannot_assign_task_to_user_outside_organization(client, auth_headers, other_created_user):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
 
@@ -395,7 +385,8 @@ def test_cannot_update_task_assignee_to_user_outside_organization(
         headers=auth_headers,
     )
     assert response.status_code == 400, response.text
-    
+
+
 def test_viewer_cannot_create_or_update_task(
     client, auth_headers, other_user_headers, membership_factory, session
 ):
@@ -435,9 +426,7 @@ def test_viewer_cannot_create_or_update_task(
     assert list_response.status_code == 200, list_response.text
 
 
-def test_member_cannot_delete_task(
-    client, auth_headers, other_user_headers, membership_factory
-):
+def test_member_cannot_delete_task(client, auth_headers, other_user_headers, membership_factory):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
     created, _ = create_task(client, auth_headers, project["id"])
@@ -463,9 +452,7 @@ def test_member_cannot_delete_task(
     assert len(check.json()) == 1
 
 
-def test_admin_can_delete_task(
-    client, auth_headers, other_user_headers, membership_factory
-):
+def test_admin_can_delete_task(client, auth_headers, other_user_headers, membership_factory):
     org = create_org(client, auth_headers)
     project = create_project(client, auth_headers, org["id"])
     created, _ = create_task(client, auth_headers, project["id"])

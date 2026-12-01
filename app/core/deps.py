@@ -4,9 +4,9 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import decode_token
-from app.models.user import User
 from app.models.membership import Membership, RoleEnum
 from app.models.organization import Organization
+from app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 

@@ -2,8 +2,6 @@ import uuid
 
 import pytest
 
-from tests.auth.helpers import login
-
 
 def create_org(client, auth_headers, name="BOLA Org", slug=None):
     payload = {
@@ -61,9 +59,7 @@ def test_update_project_forbidden_for_member_of_another_org(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
     owner_response = client.get(
         "/api/v1/projects",
@@ -93,9 +89,7 @@ def test_delete_project_forbidden_for_member_of_another_org(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
     owner_response = client.get(
         "/api/v1/projects",

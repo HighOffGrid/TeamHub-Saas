@@ -26,9 +26,7 @@ class TaskPriority(str, Enum):
 
 class Task(SQLModel, table=True):
     __tablename__ = "tasks"
-    __table_args__ = (
-        Index("ix_tasks_project_created", "project_id", "created_at"),
-    )
+    __table_args__ = (Index("ix_tasks_project_created", "project_id", "created_at"),)
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     title: str
@@ -36,9 +34,7 @@ class Task(SQLModel, table=True):
     status: TaskStatus = Field(default=TaskStatus.todo)
     priority: TaskPriority = Field(default=TaskPriority.medium)
     project_id: str = Field(foreign_key="projects.id")
-    assignee_id: Optional[str] = Field(
-        default=None, foreign_key="users.id", index=True
-    )
+    assignee_id: Optional[str] = Field(default=None, foreign_key="users.id", index=True)
     due_date: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

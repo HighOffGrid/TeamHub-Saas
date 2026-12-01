@@ -1,9 +1,5 @@
 import uuid
 
-import pytest
-
-from tests.auth.helpers import login
-
 
 def unique_slug(prefix):
     return f"{prefix}-{uuid.uuid4().hex[:8]}"
@@ -58,9 +54,7 @@ def test_get_organization_not_found(client, auth_headers):
     assert response.json()["detail"] == "Organization not found"
 
 
-def test_get_organization_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_get_organization_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(client, auth_headers)
 
     response = client.get(
@@ -113,9 +107,7 @@ def test_update_organization_forbidden_for_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You do not have permission for this action"
-    )
+    assert response.json()["detail"] == ("You do not have permission for this action")
 
 
 def test_update_organization_forbidden_for_viewer(
@@ -140,14 +132,10 @@ def test_update_organization_forbidden_for_viewer(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You do not have permission for this action"
-    )
+    assert response.json()["detail"] == ("You do not have permission for this action")
 
 
-def test_update_organization_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_update_organization_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(client, auth_headers)
 
     response = client.patch(
@@ -157,9 +145,7 @@ def test_update_organization_forbidden_for_non_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
 
 def test_update_organization_not_found(client, auth_headers):
@@ -194,9 +180,7 @@ def test_delete_organization_forbidden_for_admin(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You do not have permission for this action"
-    )
+    assert response.json()["detail"] == ("You do not have permission for this action")
 
 
 def test_delete_organization_forbidden_for_member(
@@ -220,9 +204,7 @@ def test_delete_organization_forbidden_for_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You do not have permission for this action"
-    )
+    assert response.json()["detail"] == ("You do not have permission for this action")
 
 
 def test_delete_organization_forbidden_for_viewer(
@@ -246,14 +228,10 @@ def test_delete_organization_forbidden_for_viewer(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You do not have permission for this action"
-    )
+    assert response.json()["detail"] == ("You do not have permission for this action")
 
 
-def test_delete_organization_forbidden_for_non_member(
-    client, auth_headers, other_user_headers
-):
+def test_delete_organization_forbidden_for_non_member(client, auth_headers, other_user_headers):
     org = create_org(client, auth_headers)
 
     response = client.delete(
@@ -262,9 +240,7 @@ def test_delete_organization_forbidden_for_non_member(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == (
-        "You are not a member of this organization"
-    )
+    assert response.json()["detail"] == ("You are not a member of this organization")
 
 
 def test_delete_organization_not_found(client, auth_headers):
@@ -277,9 +253,7 @@ def test_delete_organization_not_found(client, auth_headers):
     assert response.json()["detail"] == "Organization not found"
 
 
-def test_delete_organization_success(
-    client, auth_headers, other_created_user, membership_factory
-):
+def test_delete_organization_success(client, auth_headers, other_created_user, membership_factory):
     org = create_org(client, auth_headers)
 
     membership_factory(

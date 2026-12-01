@@ -11,9 +11,7 @@ def test_performance_indexes_are_declared(session):
     inspector = inspect(session.get_bind())
 
     found = {
-        index["name"]
-        for table in ("projects", "tasks")
-        for index in inspector.get_indexes(table)
+        index["name"] for table in ("projects", "tasks") for index in inspector.get_indexes(table)
     }
 
     assert EXPECTED <= found

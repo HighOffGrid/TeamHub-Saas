@@ -62,9 +62,7 @@ def register(
 ):
     enforce_rate_limit(request, RedisRateLimiter(get_redis()), REGISTER_LIMIT)
 
-    existing_user = session.exec(
-        select(User).where(User.email == payload.email)
-    ).first()
+    existing_user = session.exec(select(User).where(User.email == payload.email)).first()
 
     if existing_user:
         raise HTTPException(
@@ -103,9 +101,7 @@ def login(
 
     client_ip = get_client_identifier(request)
 
-    user = session.exec(
-        select(User).where(User.email == form_data.username)
-    ).first()
+    user = session.exec(select(User).where(User.email == form_data.username)).first()
 
     if not user or not verify_password(form_data.password, user.hashed_password):
         dispatch_audit_log(

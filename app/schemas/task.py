@@ -1,7 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import Optional
 from datetime import datetime, timezone
-from app.models.task import TaskStatus, TaskPriority
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.models.task import TaskPriority, TaskStatus
 
 
 def _ensure_utc(v: Optional[datetime]) -> Optional[datetime]:
