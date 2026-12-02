@@ -5,19 +5,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrganizationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=120)
+    slug: Optional[str] = Field(default=None, max_length=120)
     description: Optional[str] = Field(default=None, max_length=1000)
-
-    model_config = ConfigDict(from_attributes=True)
-
 
 class OrganizationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    slug: Optional[str] = Field(default=None, max_length=120)
     description: Optional[str] = Field(default=None, max_length=1000)
-
-    model_config = ConfigDict(from_attributes=True)
-
-
+    
 class OrganizationOut(BaseModel):
     id: str
     name: str

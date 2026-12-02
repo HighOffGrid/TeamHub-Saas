@@ -3,11 +3,10 @@ import pytest
 from tests.auth.helpers import login
 
 
-def create_org(client, auth_headers, name="RBAC Org", slug="rbac-org"):
+def create_org(client, auth_headers, name="RBAC Org"):
     payload = {
         "name": name,
-        "slug": slug,
-        "description": "RBAC organzation",
+        "description": "RBAC organization",
     }
     response = client.post("/api/v1/organizations/", json=payload, headers=auth_headers)
     assert response.status_code == 201, response.text
@@ -39,7 +38,7 @@ def test_create_project_role_matrix(
     role,
     expected_status,
 ):
-    org = create_org(client, auth_headers, name=f"{role} Org", slug=f"{role}-org")
+    org = create_org(client, auth_headers, name=f"{role} Org")
 
     membership_factory(
         user_id=other_created_user["id"],
@@ -75,7 +74,7 @@ def test_list_projects_role_matrix(
     other_user_headers,
     role,
 ):
-    org = create_org(client, auth_headers, name=f"list {role}", slug=f"list-{role}")
+    org = create_org(client, auth_headers, name=f"list {role}")
 
     create_project_response = client.post(
         "/api/v1/projects",
@@ -123,7 +122,7 @@ def test_update_project_role_matrix(
     role,
     expected_status,
 ):
-    org = create_org(client, auth_headers, name=f"Update {role}", slug=f"update-{role}")
+    org = create_org(client, auth_headers, name=f"Update {role}")
 
     create_project_response = client.post(
         "/api/v1/projects",

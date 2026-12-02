@@ -8,7 +8,6 @@ def _create_org(client, headers):
         "/api/v1/organizations/",
         json={
             "name": "Filters Org",
-            "slug": f"filters-org-{uuid.uuid4().hex[:8]}",
             "description": "Filters test organization",
         },
         headers=headers,

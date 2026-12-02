@@ -7,6 +7,8 @@ from app.models.project import ProjectStatus
 
 
 class ProjectCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str = Field(min_length=1, max_length=120)
     description: Optional[str] = Field(default=None, max_length=1000)
     organization_id: str
@@ -25,6 +27,8 @@ class ProjectOut(BaseModel):
 
 
 class ProjectUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     description: Optional[str] = Field(default=None, max_length=1000)
     status: Optional[ProjectStatus] = None

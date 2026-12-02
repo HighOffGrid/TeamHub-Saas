@@ -1,14 +1,9 @@
 import uuid
 
 
-def unique_slug(prefix):
-    return f"{prefix}-{uuid.uuid4().hex[:8]}"
-
-
-def create_org(client, auth_headers, name="RBAC Org", slug=None):
+def create_org(client, auth_headers, name="RBAC Org"):
     payload = {
         "name": name,
-        "slug": slug or unique_slug("rbac-org"),
         "description": "RBAC organization",
     }
 

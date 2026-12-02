@@ -9,11 +9,9 @@ def other_created_user_id(client, other_user_headers):
     return response.json()["id"]
 
 
-def create_org(client, auth_headers, name="Tasks Org", slug=None):
-    slug = slug or f"tasks-org-{uuid.uuid4().hex[:8]}"
+def create_org(client, auth_headers, name="Tasks Org"):
     payload = {
         "name": name,
-        "slug": slug,
         "description": "Tasks test organization",
     }
     response = client.post("/api/v1/organizations/", json=payload, headers=auth_headers)
@@ -88,7 +86,7 @@ def test_create_task_unauthorized(client):
 
 
 def test_list_tasks_success(client, auth_headers):
-    org = create_org(client, auth_headers, slug=f"list-org-{uuid.uuid4().hex[:8]}")
+    org = create_org(client, auth_headers, name="List Org")
     project = create_project(client, auth_headers, org["id"], name="List Tasks Project")
 
     first_response, _ = create_task(client, auth_headers, project["id"], title="Task A")
@@ -121,7 +119,7 @@ def test_list_tasks_unauthorized(client):
 
 
 def test_update_task_success(client, auth_headers):
-    org = create_org(client, auth_headers, slug=f"update-org-{uuid.uuid4().hex[:8]}")
+    org = create_org(client, auth_headers, name="Update Org")
     project = create_project(client, auth_headers, org["id"], name="Update Tasks Project")
     create_response, _ = create_task(client, auth_headers, project["id"], title="Old Title")
     assert create_response.status_code == 201, create_response.text
@@ -157,7 +155,7 @@ def test_update_task_not_found(client, auth_headers):
 
 
 def test_delete_task_success(client, auth_headers):
-    org = create_org(client, auth_headers, slug=f"delete-org-{uuid.uuid4().hex[:8]}")
+    org = create_org(client, auth_headers, name="Delete Org")
     project = create_project(client, auth_headers, org["id"], name="Delete Tasks Project")
     create_response, _ = create_task(client, auth_headers, project["id"], title="Delete Me")
     assert create_response.status_code == 201, create_response.text

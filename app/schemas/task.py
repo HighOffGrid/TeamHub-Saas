@@ -13,6 +13,8 @@ def _ensure_utc(v: Optional[datetime]) -> Optional[datetime]:
 
 
 class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=1, max_length=200)
     description: Optional[str] = Field(default=None, max_length=5000)
     project_id: str
@@ -42,6 +44,8 @@ class TaskOut(BaseModel):
 
 
 class TaskUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: Optional[str] = Field(default=None, min_length=1, max_length=200)
     description: Optional[str] = Field(default=None, max_length=5000)
     status: Optional[TaskStatus] = None

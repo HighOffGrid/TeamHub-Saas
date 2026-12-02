@@ -7,7 +7,6 @@ from app.models.organization import Organization
 def test_create_organization_success(client, auth_headers, session):
     payload = {
         "name": "Test Organization",
-        "slug": "test-organization",
         "description": "A test organization",
     }
 
@@ -21,7 +20,7 @@ def test_create_organization_success(client, auth_headers, session):
 
     data = response.json()
     assert data["name"] == payload["name"]
-    assert data["slug"].startswith(payload["slug"])
+    assert data["slug"].startswith("test-organization")
     assert data["description"] == payload["description"]
 
     org = session.exec(select(Organization).where(Organization.id == data["id"])).first()
@@ -37,7 +36,6 @@ def test_create_organization_success(client, auth_headers, session):
 def test_create_organization_unauthorized(client):
     payload = {
         "name": "Unauthorized Org",
-        "slug": "unauthorized-org",
         "description": "Should fail",
     }
 
@@ -56,13 +54,11 @@ def test_list_my_organizations_returns_empty(client, auth_headers):
 def test_list_my_organizations_returns_only_user_orgs(client, auth_headers):
     payload_1 = {
         "name": "Org 1",
-        "slug": "org-1",
         "description": "First org",
     }
 
     payload_2 = {
         "name": "Org 2",
-        "slug": "org-2",
         "description": "Second org",
     }
 
