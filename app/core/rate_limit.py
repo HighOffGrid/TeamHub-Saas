@@ -43,15 +43,13 @@ class RedisRateLimiter:
 
 
 def get_client_identifier(request: Request) -> str:
-    if settings.TRUST_PROXY_HEADERS:
-        forwarded_for = request.headers.get("x-forwarded-for")
-        if forwarded_for:
-            return forwarded_for.split(",")[0].strip()
-
-    if request.client:
-        return request.client.host
-
-    return "unknown"
+    forwarded_for = request.headers.get("x-forwarded-for")
+    if forwarded_for:
+        # Pega apenas o primeiro IP (o cliente real, adicionado pelo proxy reverso)
+        client_ip = forwarded_for.split(",")[0].strip()
+    else:
+        client_ip = request.client.host if request.client else "unknown"
+    return client_ip
 
 
 def enforce_rate_limit(
