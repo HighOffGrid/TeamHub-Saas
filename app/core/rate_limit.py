@@ -30,11 +30,16 @@ class RedisRateLimiter:
 
     def hit(self, policy: RateLimitPolicy, identifier: str):
         key = self._key(policy, identifier)
-        count = self.redis.incr(key)
-        if count == 1:
-            self.redis.expire(key, policy.window_seconds)
-        ttl = self.redis.ttl(key)
-        return count, max(ttl, 0)
+        try:
+            pipe = self.redis.pipeline(transaction=True)
+            pipe.incr(key)
+            pipe.expire(key, policy.window_seconds)
+            count, _ = pipe.execute()
+            ttl = self.redis.ttl(key)
+            return count, max(ttl, 0)
+        except Exception:
+            # Fail-open: se o Redis cair, permite a requisição
+            return 0, 0
 
 
 def get_client_identifier(request: Request) -> str:
