@@ -56,6 +56,7 @@ def test_login_rate_limit_blocks_after_limit(
     assert blocked.json()["detail"]["message"] == "Rate limit exceeded"
     assert blocked.json()["detail"]["policy"] == "login"
 
+
 def test_rate_limit_fail_open_on_redis_error(
     rate_limit_client,
     monkeypatch,
