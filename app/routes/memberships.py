@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 
@@ -29,8 +29,6 @@ def get_actor_membership_or_403(
     ).first()
 
     if not membership or membership.role not in [RoleEnum.owner, RoleEnum.admin]:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     return membership
 
@@ -49,8 +47,6 @@ def list_memberships(
     ).first()
 
     if not actor_membership:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=403, detail="You do not belong to this organization")
 
     memberships = session.exec(
@@ -92,8 +88,6 @@ def change_membership_role(
 ):
     target = session.get(Membership, membership_id)
     if not target:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404, detail="Membership not found")
 
     actor_membership = get_actor_membership_or_403(target.organization_id, current_user, session)
@@ -114,8 +108,6 @@ def remove_membership(
 ):
     target_membership = session.get(Membership, membership_id)
     if not target_membership:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=404, detail="Membership not found")
 
     actor_membership = session.exec(
@@ -126,8 +118,6 @@ def remove_membership(
     ).first()
 
     if not actor_membership or actor_membership.role not in [RoleEnum.owner, RoleEnum.admin]:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=403, detail="Insufficient permissions")
 
     delete_membership(
