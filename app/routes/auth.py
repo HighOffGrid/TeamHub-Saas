@@ -181,7 +181,7 @@ def refresh(
             store_refresh_token(redis_client, str(user.id), payload.refresh_token)
         except RedisError as err:
             raise AUTH_UNAVAILABLE from err
-        raise AUTH_UNAVAILABLE
+        raise AUTH_UNAVAILABLE from None
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),
