@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 class Settings(BaseSettings):
     PROJECT_NAME: str = "TeamHub SaaS"
     VERSION: str = "1.0.0"
-
+    TRUST_X_FORWARDED_FOR: bool = False
     DATABASE_URL: str
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
