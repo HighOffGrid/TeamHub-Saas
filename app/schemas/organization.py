@@ -17,7 +17,7 @@ class OrganizationUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     slug: Optional[str] = Field(default=None, max_length=120)
     description: Optional[str] = Field(default=None, max_length=1000)
-    
+
 class OrganizationOut(BaseModel):
     id: str
     name: str
