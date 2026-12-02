@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlmodel import Session, select, delete
+from sqlmodel import Session, delete, select
 
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
