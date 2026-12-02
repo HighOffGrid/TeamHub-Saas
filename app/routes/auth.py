@@ -103,19 +103,20 @@ def login(
 
     client_ip = get_client_identifier(request)
 
-    user = session.exec(select(User).where(User.email == form_data.username)).first()
+    email = form_data.username.strip().lower()
+    user = session.exec(select(User).where(User.email == email)).first()
 
     if (
         not user
         or not user.is_active
         or not verify_password(form_data.password, user.hashed_password)
     ):
-        tracker.record_failure(form_data.username)
+        tracker.record_failure(email)
 
         dispatch_audit_log(
             "login_failed",
             "anonymous",
-            form_data.username,
+            email,
             f"ip={client_ip}",
         )
         raise HTTPException(
@@ -137,7 +138,7 @@ def login(
         f"ip={client_ip}",
     )
 
-    tracker.reset(form_data.username)
+    tracker.reset(email)
 
     return TokenResponse(
         access_token=create_access_token(str(user.id)),

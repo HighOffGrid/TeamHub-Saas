@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 COMMON_PASSWORDS = frozenset(
     {
@@ -25,12 +25,18 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
+
     @model_validator(mode="after")
     def validate_password_strength(self):
         password = self.password
         lowered = password.lower()
 
         if len(set(password)) == 1:
+            ...
             raise ValueError("Password must not be a single repeated character")
 
         if lowered in COMMON_PASSWORDS:
@@ -46,6 +52,11 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, v: str) -> str:
+        return v.strip().lower()
 
 
 class UserOut(BaseModel):
