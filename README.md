@@ -49,9 +49,11 @@ Use apenas dados fictícios e uma senha exclusiva para testes.
 - Projetos e tarefas com controle de acesso por papel.
 - Paginação com `limit` e `offset` nas listagens.
 - Rate limiting com Redis em endpoints sensíveis.
+- Limite de login por conta (além do limite por IP).
 - Auditoria de eventos (cadastro, login, criação e alteração de tarefas).
 - Migrations versionadas com Alembic.
 - CORS restrito, headers de segurança e documentação automática com Swagger.
+- `extra="forbid"` nos schemas de entrada (proteção contra mass assignment).
 
 ## Arquitetura
 
@@ -98,6 +100,7 @@ tests/
 - Pool de conexões pequeno e `pool_pre_ping`, adequado a bancos serverless que suspendem por inatividade.
 - Auditoria com dois modos: Celery (com worker) ou log em stdout, para ambientes sem worker.
 - Separação entre schemas da API e models de persistência.
+- `extra="forbid"` nos schemas de entrada para bloquear campos não declarados (proteção contra mass assignment).
 
 ## Como executar localmente
 
@@ -298,6 +301,8 @@ Limites por IP, com janela de 60 segundos:
 
 Ao exceder, a API retorna `429 Too Many Requests`.
 
+Além do limite por IP, o login possui limite por conta (via `LoginAttemptTracker`).
+
 ## Migrations
 
 ```bash
@@ -333,7 +338,7 @@ pytest tests/pagination -q
 pytest tests/rate_limit -q
 ```
 
-A suíte tem 112 testes e roda no GitHub Actions com Redis 7.
+A suíte tem 125 testes e roda no GitHub Actions com Redis 7.
 
 ## Segurança
 
@@ -341,7 +346,9 @@ A suíte tem 112 testes e roda no GitHub Actions com Redis 7.
 - JWT de curta duração; refresh token opaco, com hash no Redis, rotação atômica e revogação no logout.
 - Controle de acesso por papel (RBAC) e checagem de pertencimento à organização em projetos e tarefas.
 - Validação de entrada e saída com Pydantic.
+- `extra="forbid"` nos schemas de entrada para bloquear mass assignment.
 - Rate limiting com Redis em registro, login e refresh.
+- Limite de login por conta, além do limite por IP.
 - CORS restrito a origens, métodos e cabeçalhos explícitos.
 - Headers de segurança: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` e `Cache-Control: no-store`.
 - Segredos somente em variáveis de ambiente.
@@ -351,7 +358,6 @@ A suíte tem 112 testes e roda no GitHub Actions com Redis 7.
 
 - O access token continua válido até expirar (15 minutos) após o logout, pois não há denylist de JWT.
 - O refresh token não tem detecção de reutilização com revogação em cadeia.
-- O login tem limite por IP, não por conta.
 - O Swagger é público no ambiente de demonstração.
 - Os planos gratuitos do Render e do Neon causam cold start na primeira requisição.
 - Com `AUDIT_MODE=celery`, é necessário um worker em execução. Na demonstração online a auditoria usa `AUDIT_MODE=log`.
@@ -359,6 +365,4 @@ A suíte tem 112 testes e roda no GitHub Actions com Redis 7.
 ## Próximos passos
 
 - Detecção de reutilização de refresh token.
-- Limite de login por conta, além do limite por IP.
-- Filtros, status e detalhes de tarefas no frontend.
 - Worker do Celery em produção, se for necessário processamento assíncrono.
