@@ -168,7 +168,7 @@ def refresh(
 
     if not user:
         raise INVALID_REFRESH
-    
+
     if not user.is_active:
         raise INVALID_REFRESH
 

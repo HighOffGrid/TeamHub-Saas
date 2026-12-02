@@ -6,7 +6,12 @@ from tests.factories import make_user_payload
 
 def test_register_rate_limit_blocks_after_limit(
     rate_limit_client,
+    monkeypatch,
 ):
+    import app.core.rate_limit as rate_limit_module
+
+    monkeypatch.setattr(rate_limit_module.time, "time", lambda: 1_000_000_000.0)
+
     payload = make_user_payload()
 
     for _ in range(3):
@@ -22,7 +27,12 @@ def test_register_rate_limit_blocks_after_limit(
 
 def test_login_rate_limit_blocks_after_limit(
     rate_limit_client,
+    monkeypatch,
 ):
+    import app.core.rate_limit as rate_limit_module
+
+    monkeypatch.setattr(rate_limit_module.time, "time", lambda: 1_000_000_000.0)
+
     payload = make_user_payload()
 
     register_response = register(rate_limit_client, payload)
@@ -45,7 +55,6 @@ def test_login_rate_limit_blocks_after_limit(
     assert blocked.status_code == 429, blocked.text
     assert blocked.json()["detail"]["message"] == "Rate limit exceeded"
     assert blocked.json()["detail"]["policy"] == "login"
-
 
 def test_rate_limit_fail_open_on_redis_error(
     rate_limit_client,
