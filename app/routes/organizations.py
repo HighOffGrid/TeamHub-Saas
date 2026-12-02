@@ -56,18 +56,10 @@ def list_my_organizations(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    memberships = session.exec(
-        select(Membership).where(Membership.user_id == current_user.id)
-    ).all()
-
-    org_ids = [membership.organization_id for membership in memberships]
-
-    if not org_ids:
-        return []
-
     organizations = session.exec(
         select(Organization)
-        .where(Organization.id.in_(org_ids))
+        .join(Membership, Membership.organization_id == Organization.id)
+        .where(Membership.user_id == current_user.id)
         .order_by(Organization.created_at)
         .offset(offset)
         .limit(limit)
