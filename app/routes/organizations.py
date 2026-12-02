@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlmodel import Session, select
+from sqlmodel import Session, select, delete
 
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
@@ -185,12 +185,9 @@ def delete_organization(
             detail="You do not have permission for this action",
         )
 
-    memberships = session.exec(
-        select(Membership).where(Membership.organization_id == organization_id)
-    ).all()
-
-    for membership_item in memberships:
-        session.delete(membership_item)
+    session.exec(
+        delete(Membership).where(Membership.organization_id == organization_id)
+    )
 
     session.delete(organization)
     session.commit()
