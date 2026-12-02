@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from app.core.audit import dispatch_audit_log
 from app.core.database import get_session
@@ -143,10 +143,7 @@ def delete_project(
         allowed_roles={"owner", "admin"},
     )
 
-    tasks = session.exec(select(Task).where(Task.project_id == project.id)).all()
-
-    for task in tasks:
-        session.delete(task)
+    session.exec(delete(Task).where(Task.project_id == project.id))
 
     session.delete(project)
     session.commit()
