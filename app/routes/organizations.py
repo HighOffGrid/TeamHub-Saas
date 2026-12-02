@@ -185,9 +185,7 @@ def delete_organization(
             detail="You do not have permission for this action",
         )
 
-    session.exec(
-        delete(Membership).where(Membership.organization_id == organization_id)
-    )
+    session.exec(delete(Membership).where(Membership.organization_id == organization_id))
 
     session.delete(organization)
     session.commit()
