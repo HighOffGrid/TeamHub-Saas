@@ -108,7 +108,7 @@ def login(
 
     user = session.exec(select(User).where(User.email == form_data.username)).first()
 
-    if not user or not verify_password(form_data.password, user.hashed_password):
+    if not user or not user.is_active or not verify_password(form_data.password, user.hashed_password):
         tracker.record_failure(form_data.username)
 
         dispatch_audit_log(
