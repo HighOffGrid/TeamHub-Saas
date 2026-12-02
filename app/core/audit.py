@@ -1,15 +1,11 @@
 import logging
 import sys
 from datetime import UTC, datetime
-from pathlib import Path
 
 from app.core.celery_app import celery_app
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
-
-LOG_DIR = Path("logs")
-AUDIT_FILE = LOG_DIR / "audit.log"
 
 audit_logger = logging.getLogger("teamhub.audit")
 audit_logger.setLevel(logging.INFO)
