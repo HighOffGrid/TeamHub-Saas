@@ -168,6 +168,9 @@ def refresh(
 
     if not user:
         raise INVALID_REFRESH
+    
+    if not user.is_active:
+        raise INVALID_REFRESH
 
     new_refresh_token = create_refresh_token()
 
