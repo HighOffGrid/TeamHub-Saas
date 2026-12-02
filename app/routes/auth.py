@@ -1,5 +1,3 @@
-import uuid
-
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from redis.exceptions import RedisError
@@ -21,7 +19,6 @@ from app.core.redis import get_redis
 from app.core.security import (
     create_access_token,
     create_refresh_token,
-    decode_access_token,
     hash_password,
     verify_password,
 )
@@ -188,38 +185,6 @@ def refresh(
         refresh_token=new_refresh_token,
         token_type="bearer",
     )
-
-
-@router.get("/me", response_model=UserOut)
-def read_current_user(
-    token: str = Depends(oauth2_scheme),
-    session: Session = Depends(get_session),
-):
-    user_id = decode_access_token(token)
-
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-        )
-
-    try:
-        uuid.UUID(user_id)
-    except ValueError as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token subject",
-        ) from err
-
-    user = session.get(User, user_id)
-
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
-        )
-
-    return user
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
