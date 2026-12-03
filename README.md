@@ -33,7 +33,7 @@ Use apenas dados fictícios e uma senha exclusiva para testes.
 | Backend | Python, FastAPI, Starlette, Uvicorn |
 | Banco de dados e ORM | SQLModel, SQLAlchemy 2, Alembic, PostgreSQL (Neon), SQLite (desenvolvimento e testes) |
 | Validação e configuração | Pydantic, Pydantic Settings |
-| Segurança | JWT, OAuth2 Password Form, python-jose, passlib, argon2-cffi |
+| Segurança | JWT, OAuth2 Password Form, PyJWT, passlib, argon2-cffi |
 | Redis | Refresh tokens, rate limiting e broker do Celery |
 | Auditoria | Celery ou log estruturado, conforme `AUDIT_MODE` |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Shadcn UI, Axios |
@@ -106,7 +106,7 @@ tests/
 
 ### Pré-requisitos
 
-- Python 3.10 ou superior.
+- Python 3.12 ou superior.
 - Redis em execução.
 - SQLite para desenvolvimento ou PostgreSQL.
 - Docker e Docker Compose (opcionais).
@@ -114,7 +114,7 @@ tests/
 ### 1. Clonar o repositório
 
 ```bash
-git clone [https://github.com/HighOffGrid/TeamHub-Saas.git](https://github.com/HighOffGrid/TeamHub-Saas.git)
+git clone https://github.com/HighOffGrid/TeamHub-Saas.git
 cd TeamHub-Saas
 ```
 
@@ -123,15 +123,15 @@ cd TeamHub-Saas
 **Windows**
 
 ```bash
-python -m venv venv
-venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate
 ```
 
 **Linux/macOS**
 
 ```bash
-python -m venv venv
-source venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate
 ```
 
 ### 3. Dependências
@@ -173,8 +173,8 @@ celery -A app.core.celery_app worker --loglevel=info
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `DATABASE_URL` | obrigatória | Connection string do banco |
-| `SECRET_KEY` | obrigatória | Chave de assinatura do JWT. Use um valor forte e único |
+| `DATABASE_URL` | obrigatória | Connection string do banco. URLs postgres:// e postgresql:// são convertidas para o driver psycopg v3. |
+| `SECRET_KEY` | obrigatória | Chave de assinatura do JWT. Mínimo de 32 caracteres. Use um valor forte e único.|
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis para tokens, rate limit e Celery |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `15` | Validade do access token |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `7` | Validade do refresh token |
