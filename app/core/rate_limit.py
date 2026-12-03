@@ -43,7 +43,7 @@ class RedisRateLimiter:
 
 
 def get_client_identifier(request: Request) -> str:
-    if settings.TRUST_X_FORWARDED_FOR:
+    if settings.TRUST_PROXY_HEADERS:
         forwarded_for = request.headers.get("x-forwarded-for")
         if forwarded_for:
             client_ip = forwarded_for.split(",")[0].strip()
