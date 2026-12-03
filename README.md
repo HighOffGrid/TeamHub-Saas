@@ -196,7 +196,7 @@ celery -A app.core.celery_app worker --loglevel=info
 | Redis | Redis gerenciado | `REDIS_URL` acessível pelo Render |
 | Frontend | Vercel | `VITE_API_URL` apontando para a API |
 
-As migrations são aplicadas com `alembic upgrade head`.
+No Render, o start command executa `alembic upgrade head` antes de iniciar a API, então as migrations são aplicadas a cada deploy.
 
 ## Docker
 
