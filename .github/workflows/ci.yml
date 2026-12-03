@@ -55,7 +55,7 @@ jobs:
 
     env:
       APP_ENV: test
-      SECRET_KEY: test-secret-key
+      SECRET_KEY: test-secret-key-with-at-least-32-characters
       DATABASE_URL: sqlite:///./test.db
       REDIS_URL: redis://localhost:6379/0
 
