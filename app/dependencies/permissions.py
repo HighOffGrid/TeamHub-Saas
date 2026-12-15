@@ -26,13 +26,13 @@ def require_role(
     if not membership:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this organization",
+            detail="Você não é membro desta organização",
         )
 
     if membership.role not in allowed_roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission for this action",
+            detail="Você não tem permissão para esta ação",
         )
 
     return membership

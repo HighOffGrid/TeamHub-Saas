@@ -20,7 +20,7 @@ def get_current_user(
     if not user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication credentials",
+            detail="Credenciais de autenticação inválidas",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -29,7 +29,7 @@ def get_current_user(
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found or inactive",
+            detail="Usuário não encontrado ou inativo",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -45,7 +45,7 @@ def get_organization_or_404(
     if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     return organization
@@ -65,7 +65,7 @@ def get_current_membership(
     if not membership:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this organization",
+            detail="Você não é membro desta organização",
         )
 
     return membership
@@ -78,7 +78,7 @@ def require_org_role(*allowed_roles: RoleEnum):
         if membership.role not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Insufficient permissions",
+                detail="Permissões insuficientes",
             )
         return membership
 
@@ -97,7 +97,7 @@ def require_org_manager(
     if membership.role not in [RoleEnum.owner, RoleEnum.admin]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only organization managers can perform this action",
+            detail="Apenas gestores da organização podem realizar esta ação",
         )
     return membership
 
@@ -108,6 +108,6 @@ def require_org_owner(
     if membership.role != RoleEnum.owner:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only organization owners can perform this action",
+            detail="Apenas proprietários da organização podem realizar esta ação",
         )
     return membership

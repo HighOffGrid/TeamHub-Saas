@@ -29,7 +29,7 @@ def get_actor_membership_or_403(
     ).first()
 
     if not membership or membership.role not in [RoleEnum.owner, RoleEnum.admin]:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="Permissões insuficientes")
     return membership
 
 
@@ -47,7 +47,7 @@ def list_memberships(
     ).first()
 
     if not actor_membership:
-        raise HTTPException(status_code=403, detail="You do not belong to this organization")
+        raise HTTPException(status_code=403, detail="	Você não pertence a esta organização")
 
     memberships = session.exec(
         select(Membership)
@@ -88,7 +88,7 @@ def change_membership_role(
 ):
     target = session.get(Membership, membership_id)
     if not target:
-        raise HTTPException(status_code=404, detail="Membership not found")
+        raise HTTPException(status_code=404, detail="Membro não encontrado")
 
     actor_membership = get_actor_membership_or_403(target.organization_id, current_user, session)
 
@@ -108,7 +108,7 @@ def remove_membership(
 ):
     target_membership = session.get(Membership, membership_id)
     if not target_membership:
-        raise HTTPException(status_code=404, detail="Membership not found")
+        raise HTTPException(status_code=404, detail="Membro não encontrado")
 
     actor_membership = session.exec(
         select(Membership).where(
@@ -118,7 +118,7 @@ def remove_membership(
     ).first()
 
     if not actor_membership or actor_membership.role not in [RoleEnum.owner, RoleEnum.admin]:
-        raise HTTPException(status_code=403, detail="Insufficient permissions")
+        raise HTTPException(status_code=403, detail="Permissões insuficientes")
 
     delete_membership(
         session=session,

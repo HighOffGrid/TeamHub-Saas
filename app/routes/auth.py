@@ -45,11 +45,11 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 AUTH_UNAVAILABLE = HTTPException(
     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-    detail="Authentication service unavailable",
+    detail="Serviço de autenticação indisponível",
 )
 INVALID_REFRESH = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Invalid refresh token",
+    detail="Sessão inválida ou expirada. Entre novamente",
 )
 
 
@@ -66,7 +66,7 @@ def register(
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
+            detail="Este e-mail já está cadastrado",
         )
 
     user = User(
@@ -121,7 +121,7 @@ def login(
         )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials",
+            detail="E-mail ou senha incorretos",
         )
 
     refresh_token = create_refresh_token()

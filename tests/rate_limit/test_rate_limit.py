@@ -21,7 +21,7 @@ def test_register_rate_limit_blocks_after_limit(
     blocked = register(rate_limit_client, payload)
 
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json()["detail"]["message"] == "Rate limit exceeded"
+    assert blocked.json()["detail"]["message"] == "Limite de taxa excedido"
     assert blocked.json()["detail"]["policy"] == "register"
 
 
@@ -53,7 +53,7 @@ def test_login_rate_limit_blocks_after_limit(
     )
 
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json()["detail"]["message"] == "Rate limit exceeded"
+    assert blocked.json()["detail"]["message"] == "Limite de taxa excedido"
     assert blocked.json()["detail"]["policy"] == "login"
 
 

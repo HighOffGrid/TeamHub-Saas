@@ -68,7 +68,7 @@ def test_create_task_project_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Project not found"
+    assert response.json()["detail"] == "Projeto não encontrado"
 
 
 def test_create_task_unauthorized(client):
@@ -151,7 +151,7 @@ def test_update_task_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Task not found"
+    assert response.json()["detail"] == "Tarefa não encontrada"
 
 
 def test_delete_task_success(client, auth_headers):
@@ -185,7 +185,7 @@ def test_delete_task_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Task not found"
+    assert response.json()["detail"] == "Tarefa não encontrada"
 
 
 def test_update_task_updates_timestamp_and_preserves_fields(client, auth_headers, monkeypatch):
@@ -300,7 +300,7 @@ def test_non_member_cannot_access_project_tasks(
 
     for response in denied_responses:
         assert response.status_code == 403, response.text
-        assert response.json()["detail"] == ("Not authorized to access this project")
+        assert response.json()["detail"] == ("Sem autorização para acessar este projeto")
 
     audit_dispatch.assert_not_called()
 

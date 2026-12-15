@@ -17,7 +17,7 @@ router = APIRouter()
 def _check_project_access(user_id: str, project_id: str, session: Session):
     project = session.get(Project, project_id)
     if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+        raise HTTPException(status_code=404, detail="Projeto não encontrado")
 
     membership = session.exec(
         select(Membership).where(
@@ -29,7 +29,7 @@ def _check_project_access(user_id: str, project_id: str, session: Session):
     if not membership:
         raise HTTPException(
             status_code=403,
-            detail="Not authorized to access this project",
+            detail="Sem autorização para acessar este projeto",
         )
 
     return project, membership
@@ -39,7 +39,7 @@ def _require_role(membership, allowed_roles):
     if membership.role not in allowed_roles:
         raise HTTPException(
             status_code=403,
-            detail="Not authorized to perform this action",
+            detail="Sem autorização para realizar esta ação",
         )
 
 
@@ -57,7 +57,7 @@ def _check_assignee(assignee_id: str | None, organization_id: str, session: Sess
     if not member:
         raise HTTPException(
             status_code=400,
-            detail="Assignee must be a member of the organization",
+            detail="O responsável deve ser membro da organização",
         )
 
 
@@ -138,7 +138,7 @@ def update_task(
 ):
     task = session.get(Task, task_id)
     if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
 
     project, membership = _check_project_access(current_user.id, task.project_id, session)
     _require_role(
@@ -178,7 +178,7 @@ def delete_task(
 ):
     task = session.get(Task, task_id)
     if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Tarefa não encontrada")
 
     _, membership = _check_project_access(current_user.id, task.project_id, session)
     _require_role(
