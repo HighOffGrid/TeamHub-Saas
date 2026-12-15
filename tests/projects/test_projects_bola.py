@@ -59,7 +59,7 @@ def test_update_project_forbidden_for_member_of_another_org(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == ("You are not a member of this organization")
+    assert response.json()["detail"] == ("Você não é membro desta organização")
 
     owner_response = client.get(
         "/api/v1/projects",
@@ -89,7 +89,7 @@ def test_delete_project_forbidden_for_member_of_another_org(
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == ("You are not a member of this organization")
+    assert response.json()["detail"] == ("Você não é membro desta organização")
 
     owner_response = client.get(
         "/api/v1/projects",
@@ -158,4 +158,4 @@ def test_delete_project_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Project not found"
+    assert response.json()["detail"] == "Projeto não encontrado"

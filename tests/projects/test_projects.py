@@ -54,7 +54,7 @@ def test_create_project_organization_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Organization not found"
+    assert response.json()["detail"] == "Organização não encontrada"
 
 
 def test_create_project_unauthorized(client):
@@ -140,7 +140,7 @@ def test_update_project_not_found(client, auth_headers):
     )
 
     assert response.status_code == 404, response.text
-    assert response.json()["detail"] == "Project not found"
+    assert response.json()["detail"] == "Projeto não encontrado"
 
 
 def test_create_project_forbidden_for_non_member(client, auth_headers, other_user_headers):
@@ -164,7 +164,7 @@ def test_create_project_forbidden_for_non_member(client, auth_headers, other_use
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == ("You are not a member of this organization")
+    assert response.json()["detail"] == ("Você não é membro desta organização")
 
     owner_response = client.get(
         "/api/v1/projects",
@@ -201,7 +201,7 @@ def test_list_projects_forbidden_for_non_member(client, auth_headers, other_user
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == ("You are not a member of this organization")
+    assert response.json()["detail"] == ("Você não é membro desta organização")
 
 
 def test_update_project_forbidden_for_non_member(client, auth_headers, other_user_headers):
@@ -234,7 +234,7 @@ def test_update_project_forbidden_for_non_member(client, auth_headers, other_use
     )
 
     assert response.status_code == 403, response.text
-    assert response.json()["detail"] == ("You are not a member of this organization")
+    assert response.json()["detail"] == ("Você não é membro desta organização")
 
     owner_response = client.get(
         "/api/v1/projects",

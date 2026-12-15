@@ -9,21 +9,21 @@ from app.models.user import User
 def get_organization_or_404(session: Session, organization_id: str) -> Organization:
     organization = session.get(Organization, organization_id)
     if not organization:
-        raise HTTPException(status_code=404, detail="Organization not found")
+        raise HTTPException(status_code=404, detail="Organização não encontrada")
     return organization
 
 
 def get_user_by_email_or_404(session: Session, email: str) -> User:
     user = session.exec(select(User).where(User.email == email)).first()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado")
     return user
 
 
 def get_membership_by_id_or_404(session: Session, membership_id: str) -> Membership:
     membership = session.get(Membership, membership_id)
     if not membership:
-        raise HTTPException(status_code=404, detail="Membership not found")
+        raise HTTPException(status_code=404, detail="Membro não encontrado")
     return membership
 
 
@@ -45,12 +45,12 @@ def create_membership(
     ).first()
 
     if existing:
-        raise HTTPException(status_code=409, detail="User is already a member of this organization")
+        raise HTTPException(status_code=409, detail="Usuário já é membro desta organização")
 
     if actor_membership.role == RoleEnum.admin and role in [RoleEnum.admin, RoleEnum.owner]:
         raise HTTPException(
             status_code=403,
-            detail="Admins cannot create admins or owners",
+            detail="Administradores não podem criar administradores ou proprietários",
         )
 
     membership = Membership(
@@ -74,13 +74,13 @@ def update_membership_role(
 
     if actor_membership.organization_id != membership.organization_id:
         raise HTTPException(
-            status_code=403, detail="Cannot manage members from another organization"
+            status_code=403, detail="Não é possível gerenciar membros de outra organização"
         )
 
     if actor_membership.role == RoleEnum.admin and new_role in [RoleEnum.admin, RoleEnum.owner]:
         raise HTTPException(
             status_code=403,
-            detail="Admins cannot promote users to admin or owner",
+            detail="Administradores não podem promover usuários para administrador ou proprietário",
         )
 
     if membership.role == RoleEnum.owner and new_role != RoleEnum.owner:
@@ -94,7 +94,7 @@ def update_membership_role(
         if len(owners) == 1:
             raise HTTPException(
                 status_code=400,
-                detail="Cannot demote the last owner of the organization",
+                detail="Não é possível rebaixar o último proprietário da organização",
             )
 
     membership.role = new_role
@@ -113,7 +113,7 @@ def delete_membership(
 
     if actor_membership.organization_id != membership.organization_id:
         raise HTTPException(
-            status_code=403, detail="Cannot remove members from another organization"
+            status_code=403, detail="Não é possível remover membros de outra organização"
         )
 
     if membership.role == RoleEnum.owner:
@@ -127,7 +127,7 @@ def delete_membership(
         if len(owners) == 1:
             raise HTTPException(
                 status_code=400,
-                detail="Cannot remove the last owner of the organization",
+                detail="Não é possível remover o último proprietário da organização",
             )
 
     if actor_membership.role == RoleEnum.admin and membership.role in [
@@ -136,7 +136,7 @@ def delete_membership(
     ]:
         raise HTTPException(
             status_code=403,
-            detail="Admins cannot remove admins or owners",
+            detail="Administradores não podem remover administradores ou proprietários",
         )
 
     session.delete(membership)

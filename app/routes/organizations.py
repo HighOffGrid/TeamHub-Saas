@@ -79,7 +79,7 @@ def get_organization(
     if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     membership = session.exec(
@@ -92,7 +92,7 @@ def get_organization(
     if not membership:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     return organization
@@ -110,7 +110,7 @@ def update_organization(
     if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     membership = session.exec(
@@ -123,13 +123,13 @@ def update_organization(
     if not membership:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this organization",
+            detail="Você não é membro desta organização",
         )
 
     if membership.role not in [RoleEnum.owner, RoleEnum.admin]:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission for this action",
+            detail="Você não tem permissão para esta ação",
         )
 
     if payload.name is not None:
@@ -163,7 +163,7 @@ def delete_organization(
     if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     membership = session.exec(
@@ -176,13 +176,13 @@ def delete_organization(
     if not membership:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You are not a member of this organization",
+            detail="Você não é membro desta organização",
         )
 
     if membership.role != RoleEnum.owner:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You do not have permission for this action",
+            detail="Você não tem permissão para esta ação",
         )
 
     session.exec(delete(Membership).where(Membership.organization_id == organization_id))

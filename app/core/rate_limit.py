@@ -68,14 +68,14 @@ def enforce_rate_limit(
             return
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Rate limit service unavailable",
+            detail="Serviço de limitação de taxa indisponível",
         ) from err
 
     if count > policy.limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail={
-                "message": "Rate limit exceeded",
+                "message": "Limite de taxa excedido",
                 "policy": policy.name,
                 "retry_after": ttl,
             },
@@ -106,7 +106,7 @@ class LoginAttemptTracker:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail={
-                    "message": "Too many failed login attempts",
+                    "message": "Muitas tentativas de login com falha",
                     "policy": LOGIN_ACCOUNT_LIMIT.name,
                     "retry_after": LOGIN_ACCOUNT_LIMIT.window_seconds,
                 },
@@ -140,5 +140,5 @@ def enforce_login_account_limit(
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Rate limit service unavailable",
+            detail="Serviço de limite de requisições indisponível",
         ) from err

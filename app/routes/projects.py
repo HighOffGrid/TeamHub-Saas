@@ -27,7 +27,7 @@ def create_project(
     if not organization:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization not found",
+            detail="Organização não encontrada",
         )
 
     require_role(
@@ -91,7 +91,7 @@ def update_project(
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
+            detail="Projeto não encontrado",
         )
 
     require_role(
@@ -133,7 +133,7 @@ def delete_project(
     if not project:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Project not found",
+            detail="Projeto não encontrado",
         )
 
     require_role(
