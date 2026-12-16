@@ -12,7 +12,6 @@ from app.routes.projects import router as projects_router
 from app.routes.tasks import router as tasks_router
 from app.routes.users import router as users_router
 
-
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
