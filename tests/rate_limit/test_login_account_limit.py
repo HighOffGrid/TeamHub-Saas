@@ -50,7 +50,8 @@ def test_blocks_after_limit_failed_attempts(account_limit_client):
 
     blocked = _login(account_limit_client, email)
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json()["detail"]["policy"] == "login_account"
+    assert blocked.json()["detail"] == "Muitas tentativas de login com falha"
+    assert blocked.headers["Retry-After"] == str(LOGIN_ACCOUNT_LIMIT.window_seconds)
 
 
 def test_reset_after_successful_login(account_limit_client):

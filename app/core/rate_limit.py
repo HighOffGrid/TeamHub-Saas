@@ -74,11 +74,8 @@ def enforce_rate_limit(
     if count > policy.limit:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "message": "Limite de taxa excedido",
-                "policy": policy.name,
-                "retry_after": ttl,
-            },
+            detail="Limite de taxa excedido",
+            headers={"Retry-After": str(max(ttl, 1))},
         )
 
 
@@ -105,10 +102,9 @@ class LoginAttemptTracker:
         if count and int(count) >= LOGIN_ACCOUNT_LIMIT.limit:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail={
-                    "message": "Muitas tentativas de login com falha",
-                    "policy": LOGIN_ACCOUNT_LIMIT.name,
-                    "retry_after": LOGIN_ACCOUNT_LIMIT.window_seconds,
+                detail="Muitas tentativas de login com falha",
+                headers={
+                    "Retry-After": str(LOGIN_ACCOUNT_LIMIT.window_seconds),
                 },
             )
 

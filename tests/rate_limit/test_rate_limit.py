@@ -21,8 +21,8 @@ def test_register_rate_limit_blocks_after_limit(
     blocked = register(rate_limit_client, payload)
 
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json()["detail"]["message"] == "Limite de taxa excedido"
-    assert blocked.json()["detail"]["policy"] == "register"
+    assert blocked.json()["detail"] == "Limite de taxa excedido"
+    assert int(blocked.headers["Retry-After"]) >= 1
 
 
 def test_login_rate_limit_blocks_after_limit(
@@ -53,8 +53,8 @@ def test_login_rate_limit_blocks_after_limit(
     )
 
     assert blocked.status_code == 429, blocked.text
-    assert blocked.json()["detail"]["message"] == "Limite de taxa excedido"
-    assert blocked.json()["detail"]["policy"] == "login"
+    assert blocked.json()["detail"] == "Limite de taxa excedido"
+    assert int(blocked.headers["Retry-After"]) >= 1
 
 
 def test_rate_limit_fail_open_on_redis_error(
