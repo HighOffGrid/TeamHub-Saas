@@ -129,8 +129,8 @@ Todas as mensagens de erro são retornadas em português. O formato depende da o
   ]
 }
 
-// 429: limite de requisições
-{ "detail": { "message": "Limite de taxa excedido" } }
+// 429: limite de requisições (com o cabeçalho Retry-After, em segundos)
+{ "detail": "Limite de taxa excedido" }
 ```
 
 Os erros 422 passam por um handler global de `RequestValidationError` (`app/core/validation.py`). Ele traduz o `msg` a partir do campo `type` do Pydantic, interpolando os limites do contexto (por exemplo, `min_length`), e preserva o formato `detail` do FastAPI. A resposta traz apenas `type`, `loc` e `msg`: o campo `input` é omitido de propósito, para que a API nunca devolva dados enviados pelo cliente, como senhas.
@@ -362,7 +362,7 @@ Limites por IP, com janela de 60 segundos:
 | `POST /api/v1/auth/login` | 5 |
 | `POST /api/v1/auth/refresh` | 30 |
 
-Ao exceder, a API retorna `429 Too Many Requests` com `detail.message` em português.
+Ao exceder, a API retorna `429 Too Many Requests` com `detail` em texto, em português, e o cabeçalho `Retry-After` com o tempo de espera em segundos.
 
 Além do limite por IP, o login possui limite por conta (via `LoginAttemptTracker`).
 
@@ -431,12 +431,10 @@ A suíte tem 126 testes e roda no GitHub Actions com Redis 7. Ela cobre autentic
 - Os planos gratuitos do Render e do Neon causam cold start na primeira requisição.
 - Com `AUDIT_MODE=celery`, é necessário um worker em execução. Na demonstração online a auditoria usa `AUDIT_MODE=log`.
 - As mensagens estão apenas em português, sem negociação de idioma (`Accept-Language`).
-- Os erros 429 retornam `detail` como objeto, formato diferente das demais respostas. O frontend ainda precisa tratá-lo para exibir a mensagem.
 
 ## Próximos passos
 
 - Detecção de reutilização de refresh token.
-- Padronizar o `detail` dos erros 429 como texto, alinhado ao restante da API.
 - Internacionalização das mensagens com base em `Accept-Language`, se houver demanda.
 - Worker do Celery em produção, se for necessário processamento assíncrono.
 
@@ -447,3 +445,4 @@ A suíte tem 126 testes e roda no GitHub Actions com Redis 7. Ela cobre autentic
 - Testes atualizados para o novo contrato de mensagens.
 - Correção do `ALLOWED_ORIGINS` no deploy para permitir o frontend em produção.
 - Endpoints de memberships para convite e listagem de membros por organização.
+- Padronização do `detail` dos erros 429 como texto, com o tempo de espera no cabeçalho `Retry-After`.
