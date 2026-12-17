@@ -148,7 +148,7 @@ Todas as rotas usam o prefixo `/api/v1`. O detalhamento completo está no Swagge
 | Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` |
 | Usuário | `GET /users/me` |
 | Organizações | `POST /organizations/`, `GET /organizations`, `GET /organizations/{id}`, `PATCH /organizations/{id}`, `DELETE /organizations/{id}` |
-| Memberships | `POST /organizations/{id}/memberships`, `GET /organizations/{id}/memberships`, `PATCH /memberships/{id}` |
+| Memberships | `POST /organizations/{id}/memberships`, `GET /organizations/{id}/memberships`, `PATCH /memberships/{id}`, `DELETE /memberships/{id}` |
 | Projetos | `POST /projects`, `GET /projects?organization_id=`, `PATCH /projects/{id}`, `DELETE /projects/{id}` |
 | Tarefas | `POST /tasks`, `GET /tasks?project_id=`, `PATCH /tasks/{id}`, `DELETE /tasks/{id}` |
 
